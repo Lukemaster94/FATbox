@@ -36,7 +36,9 @@ static uint32_t fremdePakete = 0;   // empfangen, aber falsches Format / andere 
 static String   hinweis;            // kurzzeitige Meldung in der Titelzeile
 static uint32_t hinweisBis = 0;
 
-static bool verbunden() { return zustandDa && millis() - letzterZustand < 2000; }
+// Toleranz gegen einzelne verlorene Funkpakete (ESP-NOW-Broadcast hat keine Wiederholung)
+static constexpr uint32_t VERBINDUNG_TIMEOUT = 4000;
+static bool verbunden() { return zustandDa && millis() - letzterZustand < VERBINDUNG_TIMEOUT; }
 
 static void sendeHallo() {
   HelloPkt p = {};
@@ -73,7 +75,7 @@ static void funkVerarbeiten() {
     }
     if (t != PKT_STATE) continue;
     memcpy(&st, it.data, sizeof(st));
-    if (!zustandDa || millis() - letzterZustand > 2000)
+    if (!zustandDa || millis() - letzterZustand > VERBINDUNG_TIMEOUT)
       Serial.printf("[fbf] Zentrale gefunden auf Kanal %u\n", Link::channel());
     zustandDa = true;
     letzterZustand = millis();
@@ -83,7 +85,10 @@ static void funkVerarbeiten() {
   uint32_t now = millis();
 
   // Ohne Verbindung alle Kanäle nach der Zentrale absuchen
-  if (!verbunden() && now - letzterKanalwechsel > 400 && now - letzterZustand > 1500) {
+  // Nach einer bestehenden Verbindung erst länger auf dem bekannten Kanal bleiben,
+  // sonst führen kurze Funklücken zu langer Suche auf anderen Kanälen.
+  uint32_t suchVerzug = zustandDa ? 8000 : 1500;
+  if (!verbunden() && now - letzterKanalwechsel > 400 && now - letzterZustand > suchVerzug) {
     letzterKanalwechsel = now;
     uint8_t ch = Link::channel() % 13 + 1;
     Link::setChannel(ch);
@@ -104,7 +109,7 @@ static void funkVerarbeiten() {
       sendeBefehl();  // wiederholen bis zur Quittung
     }
   }
-  if (now - letztesHallo > 1000) sendeHallo();
+  if (now - letztesHallo > 500) sendeHallo();
 }
 
 // ===========================================================================

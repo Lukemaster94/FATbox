@@ -135,7 +135,7 @@ class Bmz {
   bool     melderAktiv(uint16_t mg, uint8_t m) const;
   bool     hupenAktiv() const { return !feuer.empty() && !akustikAb; }
   bool     lampentestAktiv() const { return millis() < lampentestBis; }
-  bool     fbfVerbunden() const { return fbfLastSeen && millis() - fbfLastSeen < 3000; }
+  bool     fbfVerbunden() const { return fbfLastSeen && millis() - fbfLastSeen < 4000; }
   uint16_t ledBits() const;
   std::vector<Meldung>& liste(Art a);
 

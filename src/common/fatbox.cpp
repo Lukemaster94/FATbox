@@ -86,7 +86,7 @@ bool begin(bool zentrale) {
   }
   WiFi.setSleep(false);
   // Weniger Sendeleistung = kleinere Stromspitze (verhindert Brownout am USB-Port).
-  WiFi.setTxPower(WIFI_POWER_8_5dBm);
+  WiFi.setTxPower(WIFI_POWER_13dBm);
 
   rxQueue = xQueueCreate(16, sizeof(RxItem));
   if (esp_now_init() != ESP_OK) {

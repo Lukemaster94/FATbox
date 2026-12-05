@@ -482,10 +482,10 @@ void setup() {
     apSsid = buf;
   }
   WiFi.mode(WIFI_AP_STA);
-  WiFi.setTxPower(WIFI_POWER_8_5dBm);  // schon vor dem AP-Start drosseln
+  WiFi.setTxPower(WIFI_POWER_13dBm);  // schon vor dem AP-Start drosseln
   const char* pass = bmz.wlanPass.length() >= 8 ? bmz.wlanPass.c_str() : nullptr;
   WiFi.softAP(apSsid.c_str(), pass, FATBOX_CHANNEL);
-  WiFi.setTxPower(WIFI_POWER_8_5dBm);  // kleinere Stromspitze, reicht fuer einen Raum
+  WiFi.setTxPower(WIFI_POWER_13dBm);  // kleinere Stromspitze, reicht fuer einen Raum
   delay(100);
   bmz.log("WLAN " + apSsid + " aktiv, http://" + WiFi.softAPIP().toString());
 
