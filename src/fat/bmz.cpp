@@ -2,6 +2,10 @@
 #include "bmz.h"
 
 #include <LittleFS.h>
+#if __has_include(<esp_partition.h>)
+#include <esp_partition.h>
+#define FATBOX_PARTITION 1
+#endif
 #include <sys/time.h>
 
 #include <algorithm>
@@ -131,11 +135,45 @@ const char* Bmz::defaultConfig() {
 // ===========================================================================
 //  Lebenszyklus & Konfiguration
 // ===========================================================================
+
+// Reste eines fremden/alten Dateisystems (z. B. Werks-Demo mit anderer Partitionstabelle)
+// können einen LittleFS-Superblock enthalten, der größer ist als unsere Partition.
+// LittleFS bricht dann beim Einhängen mit einem assert() ab (Absturz-Schleife).
+// Deshalb vorher prüfen und die Partition in diesem Fall löschen.
+static void dateisystemPruefen() {
+#ifdef FATBOX_PARTITION
+  const esp_partition_t* part =
+      esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, "spiffs");
+  if (!part) return;
+  const uint32_t BLOCK = 4096;
+  const uint32_t maxBlocks = part->size / BLOCK;
+  static uint8_t buf[512];
+  bool kaputt = false;
+  for (uint32_t b = 0; b < 2 && !kaputt; b++) {
+    if (esp_partition_read(part, b * BLOCK, buf, sizeof buf) != ESP_OK) continue;
+    for (size_t i = 0; i + 32 <= sizeof buf; i++) {
+      if (memcmp(buf + i, "littlefs", 8) != 0) continue;
+      uint32_t blockSize, blockCount;
+      memcpy(&blockSize, buf + i + 16, 4);
+      memcpy(&blockCount, buf + i + 20, 4);
+      if (blockSize != BLOCK || blockCount == 0 || blockCount > maxBlocks) {
+        Serial.printf("[fs] Ungueltiger Superblock (Blockgroesse %lu, Bloecke %lu, max %lu) - loesche\n",
+                      (unsigned long)blockSize, (unsigned long)blockCount, (unsigned long)maxBlocks);
+        kaputt = true;
+      }
+      break;
+    }
+  }
+  if (kaputt) esp_partition_erase_range(part, 0, part->size);
+#endif
+}
+
 void Bmz::begin() {
   setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
   tzset();
 
   String json;
+  dateisystemPruefen();
   if (LittleFS.begin(true)) {
     fs::File f = LittleFS.open(CONFIG_PATH, "r");
     if (f) {
