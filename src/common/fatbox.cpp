@@ -7,6 +7,7 @@
 #include <XPT2046_Touchscreen.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
+#include <esp_system.h>
 
 // ===========================================================================
 //  Protokoll
@@ -80,6 +81,8 @@ bool begin(bool zentrale) {
     setChannel(FATBOX_CHANNEL);
   }
   WiFi.setSleep(false);
+  // Weniger Sendeleistung = kleinere Stromspitze (verhindert Brownout am USB-Port).
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
 
   rxQueue = xQueueCreate(16, sizeof(RxItem));
   if (esp_now_init() != ESP_OK) {
@@ -267,9 +270,29 @@ void begin(const char* title, const char* subtitle) {
   tft.drawString(title, SCREEN_W / 2, 125);
   tft.setFreeFont(&FreeSans9pt7b);
   tft.drawString(subtitle, SCREEN_W / 2, 155);
-  tft.drawString("v" FATBOX_VERSION " - nur zu Ausbildungszwecken", SCREEN_W / 2, 215);
+  tft.drawString("v" FATBOX_VERSION " - nur zu Ausbildungszwecken", SCREEN_W / 2, 222);
   tft.setTextFont(1);
-  tft.drawString("Bildschirm beruehren = Touch kalibrieren", SCREEN_W / 2, 185);
+  tft.drawString("Bildschirm beruehren = Touch kalibrieren", SCREEN_W / 2, 180);
+
+  // Grund des letzten Neustarts (Diagnose ohne PC)
+  const char* grund = "?";
+  bool problem = true;
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: grund = "Einschalten"; problem = false; break;
+    case ESP_RST_SW: grund = "Software-Neustart"; problem = false; break;
+    case ESP_RST_EXT: grund = "Reset-Taste"; problem = false; break;
+    case ESP_RST_BROWNOUT: grund = "STROM ZU SCHWACH (Brownout)"; break;
+    case ESP_RST_PANIC: grund = "ABSTURZ (Panic)"; break;
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT: grund = "ABSTURZ (Watchdog)"; break;
+    case ESP_RST_DEEPSLEEP: grund = "Deep-Sleep"; problem = false; break;
+    default: break;
+  }
+  tft.setTextColor(problem ? TFT_YELLOW : TFT_WHITE);
+  tft.drawString(String("Letzter Start: ") + grund, SCREEN_W / 2, 198);
+  tft.setTextColor(TFT_WHITE);
+  Serial.printf("[boot] Reset-Grund: %s (%d)\n", grund, (int)esp_reset_reason());
 
   bool wantCal = false;
   uint32_t t0 = millis();
