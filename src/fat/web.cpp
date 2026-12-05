@@ -1,0 +1,121 @@
+// FATbox – Ausbilder-Web-Oberfläche (läuft auf dem FAT-CYD)
+//
+// Verbinden mit dem WLAN "FATbox-XXXX" und http://192.168.4.1 (oder http://fatbox.local)
+// öffnen. Die meisten Handys öffnen die Seite durch das Captive-Portal automatisch.
+#include <DNSServer.h>
+#include <ESPmDNS.h>
+#include <WebServer.h>
+#include <WiFi.h>
+
+#include "bmz.h"
+#include "web_page.h"
+
+static WebServer server(80);
+static DNSServer dns;
+
+static const char* QUELLE = "Ausbilder";
+
+static void sendeZustand() {
+  JsonDocument doc;
+  bmz.stateJson(doc);
+  String out;
+  serializeJson(doc, out);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", out);
+}
+
+static bool argAn(const char* name) {
+  String v = server.arg(name);
+  return v == "1" || v == "true" || v == "on";
+}
+
+static void befehl() {
+  String c = server.arg("c");
+  uint16_t mg = server.arg("mg").toInt();
+  uint8_t m = server.arg("m").toInt();
+
+  if (c == "alarm") bmz.alarm(mg, m ? m : 1, server.arg("bleibt") != "0", QUELLE);
+  else if (c == "ab") bmz.setAbgeschaltet(mg, argAn("an"), QUELLE);
+  else if (c == "st") bmz.setStoerung(mg, argAn("an"), QUELLE);
+  else if (c == "sys") bmz.setSystemStoerung(server.arg("text"), argAn("an"), QUELLE);
+  else if (c == "fbf") bmz.fbfBefehl((Proto::Cmd)server.arg("k").toInt(), "FBF per Web");
+  else if (c == "reset") bmz.rueckstellen(QUELLE);
+  else if (c == "kaltstart") bmz.kaltstart();
+  else if (c == "summerab") bmz.summerQuittieren(QUELLE);
+  else if (c == "lampentest") bmz.lampentest();
+  else if (c == "szen") bmz.startSzenario(server.arg("i").toInt());
+  else if (c == "szenstop") bmz.stopSzenario();
+  else if (c == "summerstumm") { bmz.summerStumm = argAn("an"); bmz.revision++; }
+  else if (c == "hupenstumm") { bmz.hupenStumm = argAn("an"); bmz.revision++; }
+  else if (c == "vol") { bmz.lautstaerke = constrain(server.arg("v").toInt(), 0, 100); bmz.revision++; }
+  else if (c == "zeit") {
+    uint32_t t = strtoul(server.arg("t").c_str(), nullptr, 10);
+    if (t > 1600000000UL) {
+      bool vorher = Bmz::uhrzeitGesetzt();
+      Bmz::setzeUhrzeit(t);
+      if (!vorher) bmz.log("Uhrzeit vom Ausbilder-Gerät übernommen");
+      bmz.revision++;
+    }
+  } else {
+    server.send(400, "text/plain", "unbekannter Befehl");
+    return;
+  }
+  sendeZustand();
+}
+
+static void konfigLesen() {
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", bmz.configJson());
+}
+
+static void konfigSchreiben() {
+  String body = server.arg("plain");
+  String fehler;
+  if (bmz.saveConfig(body, fehler)) server.send(200, "text/plain", "Gespeichert");
+  else server.send(400, "text/plain", fehler);
+}
+
+static void konfigStandard() {
+  bmz.restoreDefaultConfig();
+  server.send(200, "text/plain", "Standard wiederhergestellt");
+}
+
+static void neustart() {
+  server.send(200, "text/plain", "Neustart");
+  delay(300);
+  ESP.restart();
+}
+
+static void startseite() {
+  server.sendHeader("Cache-Control", "no-store");
+  server.send_P(200, "text/html", INDEX_HTML);
+}
+
+static void nichtGefunden() {
+  // Captive Portal: alle fremden Anfragen auf die Startseite umleiten
+  server.sendHeader("Location", String("http://") + WiFi.softAPIP().toString() + "/", true);
+  server.send(302, "text/plain", "");
+}
+
+void webBegin(const String& ssid, const String& pass) {
+  (void)ssid;
+  (void)pass;
+  dns.setErrorReplyCode(DNSReplyCode::NoError);
+  dns.start(53, "*", WiFi.softAPIP());
+  if (MDNS.begin("fatbox")) MDNS.addService("http", "tcp", 80);
+
+  server.on("/", HTTP_GET, startseite);
+  server.on("/api/state", HTTP_GET, sendeZustand);
+  server.on("/api/cmd", HTTP_POST, befehl);
+  server.on("/api/config", HTTP_GET, konfigLesen);
+  server.on("/api/config", HTTP_POST, konfigSchreiben);
+  server.on("/api/config/default", HTTP_POST, konfigStandard);
+  server.on("/api/restart", HTTP_POST, neustart);
+  server.onNotFound(nichtGefunden);
+  server.begin();
+}
+
+void webLoop() {
+  dns.processNextRequest();
+  server.handleClient();
+}

@@ -1,0 +1,496 @@
+// FATbox – gemeinsame Implementierung (Funk, Display, Touch, Ton, LED, UI)
+#include "fatbox.h"
+
+#include <Preferences.h>
+#include <SPI.h>
+#include <WiFi.h>
+#include <XPT2046_Touchscreen.h>
+#include <esp_now.h>
+#include <esp_wifi.h>
+
+// ===========================================================================
+//  Protokoll
+// ===========================================================================
+namespace Proto {
+
+void fillHeader(Header& h, PktType type, uint16_t seq) {
+  h.magic = MAGIC;
+  h.version = VERSION;
+  h.netId = FATBOX_NET_ID;
+  h.type = type;
+  h.seq = seq;
+}
+
+bool checkHeader(const uint8_t* data, int len, PktType& type) {
+  if (len < (int)sizeof(Header)) return false;
+  Header h;
+  memcpy(&h, data, sizeof(h));
+  if (h.magic != MAGIC || h.version != VERSION || h.netId != FATBOX_NET_ID) return false;
+  type = (PktType)h.type;
+  switch (type) {
+    case PKT_STATE: return len == sizeof(StatePkt);
+    case PKT_CMD:   return len == sizeof(CmdPkt);
+    case PKT_HELLO: return len == sizeof(HelloPkt);
+  }
+  return false;
+}
+
+}  // namespace Proto
+
+// ===========================================================================
+//  Funk (ESP-NOW)
+// ===========================================================================
+namespace Link {
+
+static QueueHandle_t rxQueue = nullptr;
+static const uint8_t BROADCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+
+static void onReceive(const uint8_t* mac, const uint8_t* data, int len) {
+  if (!rxQueue || len <= 0 || len > MAX_PKT) return;
+  RxItem item;
+  memcpy(item.mac, mac, 6);
+  item.len = (uint8_t)len;
+  memcpy(item.data, data, len);
+  xQueueSend(rxQueue, &item, 0);
+}
+
+bool begin(bool ifaceAp) {
+  if (!ifaceAp) {
+    // Station ohne Verbindung: Kanal fest auf den der Zentrale legen.
+    WiFi.mode(WIFI_STA);
+    WiFi.disconnect();
+    esp_wifi_set_promiscuous(true);
+    esp_wifi_set_channel(FATBOX_CHANNEL, WIFI_SECOND_CHAN_NONE);
+    esp_wifi_set_promiscuous(false);
+  }
+  WiFi.setSleep(false);
+
+  rxQueue = xQueueCreate(16, sizeof(RxItem));
+  if (esp_now_init() != ESP_OK) {
+    Serial.println(F("[link] esp_now_init fehlgeschlagen"));
+    return false;
+  }
+  esp_now_register_recv_cb(onReceive);
+
+  esp_now_peer_info_t peer = {};
+  memcpy(peer.peer_addr, BROADCAST, 6);
+  peer.channel = 0;  // aktueller Kanal
+  peer.ifidx = ifaceAp ? WIFI_IF_AP : WIFI_IF_STA;
+  peer.encrypt = false;
+  if (esp_now_add_peer(&peer) != ESP_OK) {
+    Serial.println(F("[link] esp_now_add_peer fehlgeschlagen"));
+    return false;
+  }
+  Serial.printf("[link] ESP-NOW bereit, Kanal %d, Netz-ID %d, MAC %s\n", FATBOX_CHANNEL,
+                FATBOX_NET_ID, ifaceAp ? WiFi.softAPmacAddress().c_str() : WiFi.macAddress().c_str());
+  return true;
+}
+
+bool send(const void* data, size_t len) {
+  return esp_now_send(BROADCAST, (const uint8_t*)data, len) == ESP_OK;
+}
+
+bool receive(RxItem& out) {
+  if (!rxQueue) return false;
+  return xQueueReceive(rxQueue, &out, 0) == pdTRUE;
+}
+
+}  // namespace Link
+
+// ===========================================================================
+//  Display & Touch
+// ===========================================================================
+TFT_eSPI tft;
+
+namespace Screen {
+
+static SPIClass touchSpi(VSPI);
+static XPT2046_Touchscreen ts(PIN_TOUCH_CS, PIN_TOUCH_IRQ);
+
+// Rohwerte des Touch-Controllers an den Bildschirmrändern (Standardwerte für das CYD)
+static int16_t calX0 = 200, calX1 = 3700, calY0 = 240, calY1 = 3800;
+
+static constexpr uint8_t BL_CHANNEL = 4;   // eigener LEDC-Timer (Ton nutzt Kanal 0)
+
+static bool     isDown = false;
+static uint8_t  upCount = 0;
+static uint32_t downSince = 0, lastPoll = 0, lastTouch = 0;
+static int16_t  lastX = 0, lastY = 0;
+
+static void loadCalibration() {
+  Preferences p;
+  p.begin("fatbox", true);
+  if (p.isKey("cx0")) {
+    calX0 = p.getShort("cx0", calX0);
+    calX1 = p.getShort("cx1", calX1);
+    calY0 = p.getShort("cy0", calY0);
+    calY1 = p.getShort("cy1", calY1);
+    Serial.printf("[touch] Kalibrierung geladen: x %d..%d  y %d..%d\n", calX0, calX1, calY0, calY1);
+  }
+  p.end();
+}
+
+static void saveCalibration() {
+  Preferences p;
+  p.begin("fatbox", false);
+  p.putShort("cx0", calX0);
+  p.putShort("cx1", calX1);
+  p.putShort("cy0", calY0);
+  p.putShort("cy1", calY1);
+  p.end();
+}
+
+static void mapPoint(const TS_Point& p, int16_t& x, int16_t& y) {
+  long mx = map(p.x, calX0, calX1, 0, SCREEN_W);
+  long my = map(p.y, calY0, calY1, 0, SCREEN_H);
+  x = (int16_t)constrain(mx, 0, SCREEN_W - 1);
+  y = (int16_t)constrain(my, 0, SCREEN_H - 1);
+}
+
+void setBrightness(uint8_t percent) {
+  percent = constrain(percent, 5, 100);
+  ledcWrite(BL_CHANNEL, (uint32_t)percent * 255 / 100);
+}
+
+uint32_t lastTouchMs() { return lastTouch; }
+
+static void drawCross(int16_t x, int16_t y, uint16_t c) {
+  tft.drawLine(x - 12, y, x + 12, y, c);
+  tft.drawLine(x, y - 12, x, y + 12, c);
+  tft.drawCircle(x, y, 6, c);
+}
+
+static bool sampleRaw(int16_t& rx, int16_t& ry) {
+  // warten bis berührt, dann mitteln, dann warten bis losgelassen
+  while (!ts.touched()) delay(5);
+  delay(60);
+  long sx = 0, sy = 0;
+  int n = 0;
+  while (ts.touched() && n < 24) {
+    TS_Point p = ts.getPoint();
+    sx += p.x;
+    sy += p.y;
+    n++;
+    delay(8);
+  }
+  uint32_t t = millis();
+  while (millis() - t < 150) {
+    if (ts.touched()) t = millis();
+    delay(5);
+  }
+  if (n < 4) return false;
+  rx = sx / n;
+  ry = sy / n;
+  return true;
+}
+
+void calibrate() {
+  const int16_t px[2] = {24, SCREEN_W - 24};
+  const int16_t py[2] = {24, SCREEN_H - 24};
+  int16_t rx[2], ry[2];
+
+  for (int i = 0; i < 2; i++) {
+    bool ok = false;
+    while (!ok) {
+      tft.fillScreen(TFT_BLACK);
+      tft.setTextColor(TFT_WHITE, TFT_BLACK);
+      tft.setFreeFont(&FreeSans9pt7b);
+      tft.setTextDatum(MC_DATUM);
+      tft.drawString("Touch-Kalibrierung", SCREEN_W / 2, SCREEN_H / 2 - 14);
+      tft.drawString("Kreuz genau antippen", SCREEN_W / 2, SCREEN_H / 2 + 12);
+      drawCross(px[i], py[i], TFT_YELLOW);
+      ok = sampleRaw(rx[i], ry[i]);
+    }
+  }
+
+  // Lineare Extrapolation auf die Bildschirmränder
+  float sx = float(rx[1] - rx[0]) / float(px[1] - px[0]);
+  float sy = float(ry[1] - ry[0]) / float(py[1] - py[0]);
+  calX0 = rx[0] - sx * px[0];
+  calX1 = rx[1] + sx * (SCREEN_W - px[1]);
+  calY0 = ry[0] - sy * py[0];
+  calY1 = ry[1] + sy * (SCREEN_H - py[1]);
+  saveCalibration();
+  Serial.printf("[touch] Neue Kalibrierung: x %d..%d  y %d..%d\n", calX0, calX1, calY0, calY1);
+
+  tft.fillScreen(TFT_BLACK);
+  tft.drawString("Kalibrierung gespeichert", SCREEN_W / 2, SCREEN_H / 2);
+  delay(800);
+}
+
+void begin(const char* title, const char* subtitle) {
+  tft.init();
+  tft.setRotation(1);
+  tft.fillScreen(TFT_BLACK);
+
+  ledcSetup(BL_CHANNEL, 5000, 8);
+  ledcAttachPin(TFT_BL, BL_CHANNEL);
+  setBrightness(100);
+
+  touchSpi.begin(PIN_TOUCH_CLK, PIN_TOUCH_MISO, PIN_TOUCH_MOSI, PIN_TOUCH_CS);
+  ts.begin(touchSpi);
+  ts.setRotation(1);
+  loadCalibration();
+  pinMode(PIN_BOOT, INPUT_PULLUP);
+
+  // Startbild
+  tft.fillScreen(Ui::C_FBF_RED);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(TFT_WHITE);
+  tft.setFreeFont(&FreeSansBold24pt7b);
+  tft.drawString("FATbox", SCREEN_W / 2, 70);
+  tft.setFreeFont(&FreeSansBold12pt7b);
+  tft.drawString(title, SCREEN_W / 2, 125);
+  tft.setFreeFont(&FreeSans9pt7b);
+  tft.drawString(subtitle, SCREEN_W / 2, 155);
+  tft.drawString("v" FATBOX_VERSION " - nur zu Ausbildungszwecken", SCREEN_W / 2, 215);
+  tft.setTextFont(1);
+  tft.drawString("Bildschirm beruehren = Touch kalibrieren", SCREEN_W / 2, 185);
+
+  bool wantCal = false;
+  uint32_t t0 = millis();
+  while (millis() - t0 < 1800) {
+    if (ts.touched() || digitalRead(PIN_BOOT) == LOW) {
+      wantCal = true;
+      break;
+    }
+    delay(10);
+  }
+  if (wantCal) {
+    while (ts.touched()) delay(10);
+    calibrate();
+  }
+  tft.fillScreen(TFT_BLACK);
+}
+
+TouchEvent poll() {
+  TouchEvent ev;
+  uint32_t now = millis();
+  if (now - lastPoll < 15) return ev;
+  lastPoll = now;
+
+  if (ts.touched()) {
+    TS_Point p = ts.getPoint();
+    if (p.z < 300) return ev;
+    mapPoint(p, lastX, lastY);
+    lastTouch = now;
+    upCount = 0;
+    if (!isDown) {
+      isDown = true;
+      downSince = now;
+      ev.type = TouchEvent::DOWN;
+    } else {
+      ev.type = TouchEvent::HOLD;
+    }
+  } else if (isDown) {
+    // Loslassen entprellen
+    if (++upCount >= 3) {
+      isDown = false;
+      ev.type = TouchEvent::UP;
+    }
+  }
+  ev.x = lastX;
+  ev.y = lastY;
+  ev.heldMs = isDown || ev.type == TouchEvent::UP ? now - downSince : 0;
+  return ev;
+}
+
+}  // namespace Screen
+
+// ===========================================================================
+//  Ton
+// ===========================================================================
+namespace Sound {
+
+static constexpr uint8_t CH = 0;
+static Pattern  pattern = OFF;
+static uint8_t  volume = 60;
+static uint32_t patternStart = 0;
+static uint32_t clickUntil = 0;
+static uint16_t currentFreq = 0;
+
+static uint32_t duty() {
+  // quadratisch, damit niedrige Lautstärken feiner einstellbar sind (10-Bit, max 50 %)
+  uint32_t d = (uint32_t)volume * volume * 512 / 10000;
+  return d < 2 ? 2 : d;
+}
+
+static void output(uint16_t freq) {
+  if (freq == currentFreq) return;
+  currentFreq = freq;
+  if (freq == 0) {
+    ledcWrite(CH, 0);
+    return;
+  }
+  ledcWriteTone(CH, freq);
+  ledcWrite(CH, duty());
+}
+
+void begin() {
+  ledcSetup(CH, 2000, 10);
+  ledcAttachPin(PIN_SPEAKER, CH);
+  ledcWrite(CH, 0);
+}
+
+void setPattern(Pattern p) {
+  if (p == pattern) return;
+  pattern = p;
+  patternStart = millis();
+}
+
+void setVolume(uint8_t percent) {
+  percent = min<uint8_t>(percent, 100);
+  if (percent == volume) return;
+  volume = percent;
+  currentFreq = 0xFFFF;  // Neuausgabe erzwingen
+}
+
+void click() { clickUntil = millis() + 25; }
+
+void update() {
+  uint32_t now = millis();
+  uint32_t t = now - patternStart;
+  uint16_t f = 0;
+
+  if (now < clickUntil) {
+    f = 3200;
+  } else {
+    switch (pattern) {
+      case SUMMER_FEUER:    f = (t % 700) < 350 ? 2400 : 0; break;
+      case SUMMER_STOERUNG: f = (t % 2000) < 180 ? 2000 : 0; break;
+      case HUPE_DIN33404: {
+        // fallender Ton 1200 -> 500 Hz innerhalb 1 s, in 25-Hz-Schritten
+        uint32_t ph = t % 1000;
+        f = 1200 - (700 * ph) / 1000;
+        f -= f % 25;
+        break;
+      }
+      default: break;
+    }
+  }
+  if (volume == 0) f = 0;
+  output(f);
+}
+
+}  // namespace Sound
+
+// ===========================================================================
+//  RGB-LED
+// ===========================================================================
+namespace RgbLed {
+
+void begin() {
+  pinMode(PIN_LED_R, OUTPUT);
+  pinMode(PIN_LED_G, OUTPUT);
+  pinMode(PIN_LED_B, OUTPUT);
+  set(false, false, false);
+}
+
+void set(bool r, bool g, bool b) {
+  digitalWrite(PIN_LED_R, r ? LOW : HIGH);
+  digitalWrite(PIN_LED_G, g ? LOW : HIGH);
+  digitalWrite(PIN_LED_B, b ? LOW : HIGH);
+}
+
+}  // namespace RgbLed
+
+// ===========================================================================
+//  UI-Hilfen
+// ===========================================================================
+namespace Ui {
+
+String ascii(const String& in) {
+  String out;
+  out.reserve(in.length() + 8);
+  const uint8_t* s = (const uint8_t*)in.c_str();
+  size_t n = in.length();
+  for (size_t i = 0; i < n; i++) {
+    uint8_t c = s[i];
+    if (c < 0x80) {
+      out += (char)c;
+    } else if (c == 0xC3 && i + 1 < n) {
+      uint8_t d = s[++i];
+      switch (d) {
+        case 0xA4: out += "ae"; break;
+        case 0xB6: out += "oe"; break;
+        case 0xBC: out += "ue"; break;
+        case 0x84: out += "Ae"; break;
+        case 0x96: out += "Oe"; break;
+        case 0x9C: out += "Ue"; break;
+        case 0x9F: out += "ss"; break;
+        case 0xA9: case 0xA8: out += 'e'; break;
+        case 0xA0: case 0xA1: case 0xA2: out += 'a'; break;
+        default: out += '?'; break;
+      }
+    } else if (c == 0xC2 && i + 1 < n) {
+      uint8_t d = s[++i];
+      if (d == 0xB0) out += "Grad";
+      else if (d == 0xA0) out += ' ';
+      else out += '?';
+    } else if (c == 0xE2 && i + 2 < n && s[i + 1] == 0x80) {
+      uint8_t d = s[i + 2];
+      i += 2;
+      if (d == 0x93 || d == 0x94) out += '-';
+      else if (d == 0x9E || d == 0x9C || d == 0x9D) out += '"';
+      else if (d == 0xA6) out += "...";
+      else out += '?';
+    } else {
+      // unbekannte Mehrbyte-Sequenz überspringen
+      if ((c & 0xE0) == 0xC0) i += 1;
+      else if ((c & 0xF0) == 0xE0) i += 2;
+      else if ((c & 0xF8) == 0xF0) i += 3;
+      out += '?';
+    }
+  }
+  return out;
+}
+
+void drawLed(int16_t cx, int16_t cy, int16_t r, uint16_t onColor, uint16_t offColor, bool on) {
+  tft.fillCircle(cx, cy, r, on ? onColor : offColor);
+  tft.drawCircle(cx, cy, r, on ? TFT_WHITE : 0x4208);
+  if (on) tft.fillCircle(cx - r / 3, cy - r / 3, max<int16_t>(1, r / 4), TFT_WHITE);
+}
+
+void drawCentered(const Rect& r, const String& text, const GFXfont* font, uint16_t fg, uint16_t bg) {
+  if (font) tft.setFreeFont(font);
+  else tft.setTextFont(2);
+  tft.setTextColor(fg, bg);
+  tft.setTextDatum(MC_DATUM);
+
+  int lines = 1;
+  for (size_t i = 0; i < text.length(); i++)
+    if (text[i] == '\n') lines++;
+  int16_t lh = tft.fontHeight();
+  if (font) lh = lh * 9 / 10;
+  int16_t y = r.y + (r.h - lh * lines) / 2 + lh / 2;
+  int start = 0;
+  for (int l = 0; l < lines; l++) {
+    int end = text.indexOf('\n', start);
+    if (end < 0) end = text.length();
+    tft.drawString(text.substring(start, end), r.x + r.w / 2, y);
+    y += lh;
+    start = end + 1;
+  }
+}
+
+void drawButton(const Rect& r, const String& label, uint16_t bg, uint16_t fg, const GFXfont* font,
+                bool pressed, uint16_t border) {
+  uint16_t fill = pressed ? C_BUTTON_PR : bg;
+  tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, fill);
+  tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, border);
+  if (!pressed) {
+    // leichter 3D-Effekt
+    tft.drawFastHLine(r.x + 6, r.y + 1, r.w - 12, TFT_WHITE);
+    tft.drawFastHLine(r.x + 6, r.y + r.h - 2, r.w - 12, 0x4208);
+  }
+  drawCentered(r, label, font, fg, fill);
+}
+
+String fit(const String& text, int16_t maxW) {
+  if (tft.textWidth(text) <= maxW) return text;
+  String s = text;
+  while (s.length() > 1 && tft.textWidth(s + "...") > maxW) s.remove(s.length() - 1);
+  return s + "...";
+}
+
+}  // namespace Ui
