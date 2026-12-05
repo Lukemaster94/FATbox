@@ -129,11 +129,19 @@ struct RxItem {
   uint8_t data[MAX_PKT];
 };
 
-// Muss NACH dem Einrichten des WLAN-Modus aufgerufen werden.
-// ifaceAp = true, wenn das Gerät als Access Point läuft (Zentrale).
-bool begin(bool ifaceAp);
+// Zentrale (zentrale = true): muss NACH WiFi.softAP() aufgerufen werden, sendet auf dem Kanal des APs.
+// FBF (zentrale = false): Station ohne Verbindung, Kanal wird mit setChannel() gewählt.
+bool begin(bool zentrale);
 bool send(const void* data, size_t len);
 bool receive(RxItem& out);   // nicht blockierend
+void setChannel(uint8_t ch);
+uint8_t channel();
+
+// Diagnose-Zähler
+struct Stats {
+  uint32_t tx = 0, txFehler = 0, rx = 0;
+};
+extern Stats stats;
 
 }  // namespace Link
 

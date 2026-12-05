@@ -75,6 +75,15 @@ static void funkVerarbeiten() {
   }
 
   if (bmz.revision != lastSentRev || millis() - lastStateSent > 250) sendeZustand();
+
+  static uint32_t letzteDiagnose = 0;
+  if (millis() - letzteDiagnose > 5000) {
+    letzteDiagnose = millis();
+    Serial.printf("[fat] FBF %s, Kanal %u, TX %lu (Fehler %lu), RX %lu\n",
+                  bmz.fbfVerbunden() ? "verbunden" : "NICHT verbunden", Link::channel(),
+                  (unsigned long)Link::stats.tx, (unsigned long)Link::stats.txFehler,
+                  (unsigned long)Link::stats.rx);
+  }
 }
 
 // ===========================================================================
@@ -242,6 +251,19 @@ static void zeichneUhr() {
   letzteUhr = millis() / 1000;
 }
 
+// Verbindungsstatus + Funk-Diagnose (wird im Normalbetrieb jede Sekunde aktualisiert)
+static void zeichneFunk() {
+  char buf[64];
+  snprintf(buf, sizeof(buf), "%s | Kanal %u | TX %lu RX %lu",
+           bmz.fbfVerbunden() ? "FBF verbunden" : "FBF NICHT verbunden", Link::channel(),
+           (unsigned long)Link::stats.tx, (unsigned long)Link::stats.rx);
+  tft.fillRect(0, CONTENT.y + 139, SCREEN_W, 10, TFT_BLACK);
+  tft.setTextFont(1);
+  tft.setTextDatum(TC_DATUM);
+  tft.setTextColor(bmz.fbfVerbunden() ? Ui::C_GREEN : Ui::C_YELLOW, TFT_BLACK);
+  tft.drawString(buf, SCREEN_W / 2, CONTENT.y + 140);
+}
+
 static void zeichneInfo() {
   tft.fillRect(CONTENT.x, CONTENT.y, CONTENT.w, CONTENT.h, TFT_BLACK);
   bool normal = bmz.feuer.empty() && bmz.stoerungen.empty() && bmz.abschaltungen.empty();
@@ -264,9 +286,7 @@ static void zeichneInfo() {
   tft.setTextColor(Ui::C_DIM, TFT_BLACK);
   tft.drawString("WLAN " + apSsid + "  -  http://" + WiFi.softAPIP().toString(), SCREEN_W / 2,
                  CONTENT.y + 128);
-  tft.setTextColor(bmz.fbfVerbunden() ? Ui::C_GREEN : Ui::C_YELLOW, TFT_BLACK);
-  tft.drawString(bmz.fbfVerbunden() ? "FBF verbunden" : "FBF nicht verbunden", SCREEN_W / 2,
-                 CONTENT.y + 140);
+  zeichneFunk();
 }
 
 static void zeichneInhalt() {
@@ -461,7 +481,7 @@ void setup() {
     snprintf(buf, sizeof(buf), "FATbox-%02X%02X", mac[4], mac[5]);
     apSsid = buf;
   }
-  WiFi.mode(WIFI_AP);
+  WiFi.mode(WIFI_AP_STA);
   const char* pass = bmz.wlanPass.length() >= 8 ? bmz.wlanPass.c_str() : nullptr;
   WiFi.softAP(apSsid.c_str(), pass, FATBOX_CHANNEL);
   delay(100);
@@ -517,7 +537,10 @@ void loop() {
     // Uhr im Normalbetrieb / Pill "Betrieb" jede Sekunde bzw. Minute aktualisieren
     if (now / 1000 != letzteUhr) {
       letzteUhr = now / 1000;
-      if (kat == K_INFO || anzahl(kat) == 0) zeichneUhr();
+      if (kat == K_INFO || anzahl(kat) == 0) {
+        zeichneUhr();
+        zeichneFunk();
+      }
       if (letzteUhr % 60 == 0 || letzteUhr % 5 == 0) zeichnePill(3);
     }
   }

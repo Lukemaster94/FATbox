@@ -29,6 +29,10 @@ static uint32_t befehlSeit = 0, befehlGesendet = 0;
 static bool     aufgeschlossen = false;
 static uint32_t letztesHallo = 0;
 
+static uint32_t letzterKanalwechsel = 0;
+static uint32_t letzteDiagnose = 0;
+static uint32_t fremdePakete = 0;   // empfangen, aber falsches Format / andere Netz-ID
+
 static String   hinweis;            // kurzzeitige Meldung in der Titelzeile
 static uint32_t hinweisBis = 0;
 
@@ -63,14 +67,35 @@ static void funkVerarbeiten() {
   Link::RxItem it;
   while (Link::receive(it)) {
     PktType t;
-    if (!checkHeader(it.data, it.len, t) || t != PKT_STATE) continue;
+    if (!checkHeader(it.data, it.len, t)) {
+      fremdePakete++;
+      continue;
+    }
+    if (t != PKT_STATE) continue;
     memcpy(&st, it.data, sizeof(st));
+    if (!zustandDa || millis() - letzterZustand > 2000)
+      Serial.printf("[fbf] Zentrale gefunden auf Kanal %u\n", Link::channel());
     zustandDa = true;
     letzterZustand = millis();
     if (offenerBefehl != CMD_NONE && st.ackSeq == cmdSeq) offenerBefehl = CMD_NONE;
   }
 
   uint32_t now = millis();
+
+  // Ohne Verbindung alle Kanäle nach der Zentrale absuchen
+  if (!verbunden() && now - letzterKanalwechsel > 400 && now - letzterZustand > 1500) {
+    letzterKanalwechsel = now;
+    uint8_t ch = Link::channel() % 13 + 1;
+    Link::setChannel(ch);
+    sendeHallo();
+  }
+  if (now - letzteDiagnose > 5000) {
+    letzteDiagnose = now;
+    Serial.printf("[fbf] %s, Kanal %u, TX %lu, RX %lu (fremd %lu)\n",
+                  verbunden() ? "verbunden" : "SUCHE BMZ", Link::channel(),
+                  (unsigned long)Link::stats.tx, (unsigned long)Link::stats.rx,
+                  (unsigned long)fremdePakete);
+  }
   if (offenerBefehl != CMD_NONE) {
     if (now - befehlSeit > 2500) {
       offenerBefehl = CMD_NONE;
@@ -141,7 +166,9 @@ static void zeichneTitel() {
   const char* txt;
   uint16_t bg;
   if (!verbunden()) {
-    txt = "KEINE BMZ";
+    static char suche[24];
+    snprintf(suche, sizeof(suche), "SUCHE BMZ K%u", Link::channel());
+    txt = suche;
     bg = blink ? Ui::C_YELLOW : Ui::C_YEL_DARK;
   } else if (schluesselNoetig()) {
     txt = aufgeschlossen ? "FREI" : "GESPERRT";

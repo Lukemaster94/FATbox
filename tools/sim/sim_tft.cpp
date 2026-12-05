@@ -6,12 +6,14 @@
 #include "TFT_eSPI.h"
 #include "WiFi.h"
 #include "esp_now.h"
+#include "esp_wifi.h"
 
 #include <Fonts/Font16.h>
 #include <Fonts/glcdfont.c>
 
 // ---- globale Attrappen ----
 uint32_t g_simMs = 0;
+uint8_t g_simKanal = 6;
 SimSerial Serial;
 SimEsp ESP;
 SimWiFi WiFi;

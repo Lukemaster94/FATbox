@@ -45,7 +45,11 @@ namespace Link {
 static QueueHandle_t rxQueue = nullptr;
 static const uint8_t BROADCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
+Stats stats;
+static uint8_t aktKanal = FATBOX_CHANNEL;
+
 static void onReceive(const uint8_t* mac, const uint8_t* data, int len) {
+  stats.rx++;
   if (!rxQueue || len <= 0 || len > MAX_PKT) return;
   RxItem item;
   memcpy(item.mac, mac, 6);
@@ -54,14 +58,26 @@ static void onReceive(const uint8_t* mac, const uint8_t* data, int len) {
   xQueueSend(rxQueue, &item, 0);
 }
 
-bool begin(bool ifaceAp) {
-  if (!ifaceAp) {
-    // Station ohne Verbindung: Kanal fest auf den der Zentrale legen.
+void setChannel(uint8_t ch) {
+  aktKanal = ch;
+  esp_wifi_set_promiscuous(true);
+  esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
+  esp_wifi_set_promiscuous(false);
+}
+
+uint8_t channel() {
+  uint8_t ch = 0;
+  wifi_second_chan_t sec;
+  if (esp_wifi_get_channel(&ch, &sec) == ESP_OK && ch) aktKanal = ch;
+  return aktKanal;
+}
+
+bool begin(bool zentrale) {
+  if (!zentrale) {
+    // Station ohne Verbindung: zunächst auf den Standardkanal der Zentrale legen.
     WiFi.mode(WIFI_STA);
     WiFi.disconnect();
-    esp_wifi_set_promiscuous(true);
-    esp_wifi_set_channel(FATBOX_CHANNEL, WIFI_SECOND_CHAN_NONE);
-    esp_wifi_set_promiscuous(false);
+    setChannel(FATBOX_CHANNEL);
   }
   WiFi.setSleep(false);
 
@@ -75,19 +91,27 @@ bool begin(bool ifaceAp) {
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, BROADCAST, 6);
   peer.channel = 0;  // aktueller Kanal
-  peer.ifidx = ifaceAp ? WIFI_IF_AP : WIFI_IF_STA;
+  // Zentrale läuft im Modus AP+STA; gesendet wird über die STA-Schnittstelle auf dem AP-Kanal.
+  peer.ifidx = WIFI_IF_STA;
   peer.encrypt = false;
-  if (esp_now_add_peer(&peer) != ESP_OK) {
-    Serial.println(F("[link] esp_now_add_peer fehlgeschlagen"));
+  esp_err_t e = esp_now_add_peer(&peer);
+  if (e != ESP_OK) {
+    Serial.printf("[link] esp_now_add_peer fehlgeschlagen (%d)\n", e);
     return false;
   }
-  Serial.printf("[link] ESP-NOW bereit, Kanal %d, Netz-ID %d, MAC %s\n", FATBOX_CHANNEL,
-                FATBOX_NET_ID, ifaceAp ? WiFi.softAPmacAddress().c_str() : WiFi.macAddress().c_str());
+  Serial.printf("[link] ESP-NOW bereit, Kanal %d, Netz-ID %d, MAC %s\n", channel(), FATBOX_NET_ID,
+                WiFi.macAddress().c_str());
   return true;
 }
 
 bool send(const void* data, size_t len) {
-  return esp_now_send(BROADCAST, (const uint8_t*)data, len) == ESP_OK;
+  esp_err_t e = esp_now_send(BROADCAST, (const uint8_t*)data, len);
+  if (e == ESP_OK) {
+    stats.tx++;
+    return true;
+  }
+  if (stats.txFehler++ < 5) Serial.printf("[link] esp_now_send Fehler %d\n", e);
+  return false;
 }
 
 bool receive(RxItem& out) {
