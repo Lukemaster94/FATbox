@@ -35,7 +35,7 @@ Der Ausbilder steuert alles vom Handy aus: Melder auslösen, Störungen und Absc
 
 Die beiden Geräte funken direkt per **ESP-NOW** miteinander, es wird kein externes WLAN gebraucht.
 
-> CYD-Varianten mit **zwei USB-Buchsen** (Micro-USB + USB-C, „CYD2USB“) haben meist einen ST7789-Controller. Wenn das Bild invertiert oder falschfarbig ist, die Umgebungen `fat_st7789` / `fbf_st7789` verwenden.
+> CYD-Varianten mit **zwei USB-Buchsen** (Micro-USB + USB-C, „CYD2USB“) haben meist einen ST7789-Controller. Sind nur die Farben invertiert (weißer statt schwarzer Hintergrund), reicht der **Farbtest**: beim Startbild Bildschirm berühren, kalibrieren, dann beim Farbtest „NEIN“ tippen. Ist das Bild komplett gestört, die Umgebungen `fat_st7789` / `fbf_st7789` verwenden.
 
 ## Flashen
 
@@ -174,7 +174,8 @@ docs/img/             Screenshots
 | Problem | Lösung |
 |---------|--------|
 | Touch trifft daneben | Beim Start Bildschirm berühren → kalibrieren |
-| Bild invertiert / falsche Farben | `fat_st7789` / `fbf_st7789` flashen |
+| Farben invertiert (weiß statt schwarz, cyan statt rot) | Beim Startbild berühren → kalibrieren → Farbtest „NEIN“ (wird gespeichert) |
+| Bild komplett gestört | `fat_st7789` / `fbf_st7789` flashen |
 | FBF zeigt „KEINE BMZ“ | FAT eingeschaltet? Gleiche `FATBOX_NET_ID`/`FATBOX_CHANNEL` in beiden Builds? |
 | Kein Ton | Lautsprecher an **SPEAK**, Lautstärke und „stumm“ in der Web-Oberfläche prüfen |
 | Web-Seite lädt nicht | Mobile Daten am Handy ausschalten, http://192.168.4.1 direkt aufrufen |

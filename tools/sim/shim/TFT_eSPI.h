@@ -34,6 +34,7 @@ class TFT_eSPI {
 
   void init() {}
   void setRotation(uint8_t) {}
+  void invertDisplay(bool) {}
 
   void drawPixel(int32_t x, int32_t y, uint32_t c);
   void fillScreen(uint32_t c) { fillRect(0, 0, W, H, c); }

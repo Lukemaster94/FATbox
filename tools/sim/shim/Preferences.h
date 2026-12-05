@@ -9,4 +9,6 @@ class Preferences {
   bool isKey(const char*) { return false; }
   int16_t getShort(const char*, int16_t d) { return d; }
   size_t putShort(const char*, int16_t) { return 2; }
+  bool getBool(const char*, bool d) { return d; }
+  size_t putBool(const char*, bool) { return 1; }
 };

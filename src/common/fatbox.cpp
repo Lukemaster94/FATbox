@@ -157,6 +157,30 @@ static void loadCalibration() {
   p.end();
 }
 
+// Farbinvertierung: manche CYD-Panels zeigen die Farben vertauscht (weiß statt schwarz).
+#ifdef TFT_INVERSION_ON
+static constexpr bool INV_BASIS = true;
+#else
+static constexpr bool INV_BASIS = false;
+#endif
+static bool invFlip = false;
+
+static void applyInversion() { tft.invertDisplay(INV_BASIS ^ invFlip); }
+
+static void loadInversion() {
+  Preferences p;
+  p.begin("fatbox", true);
+  invFlip = p.getBool("inv", false);
+  p.end();
+}
+
+static void saveInversion() {
+  Preferences p;
+  p.begin("fatbox", false);
+  p.putBool("inv", invFlip);
+  p.end();
+}
+
 static void saveCalibration() {
   Preferences p;
   p.begin("fatbox", false);
@@ -243,11 +267,45 @@ void calibrate() {
   tft.fillScreen(TFT_BLACK);
   tft.drawString("Kalibrierung gespeichert", SCREEN_W / 2, SCREEN_H / 2);
   delay(800);
+
+  // Farbtest: Hintergrund muss schwarz, linke Fläche grün, rechte rot sein.
+  for (;;) {
+    tft.fillScreen(TFT_BLACK);
+    tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    tft.setFreeFont(&FreeSans9pt7b);
+    tft.setTextDatum(MC_DATUM);
+    tft.drawString("Farbtest: Ist der Hintergrund", SCREEN_W / 2, 30);
+    tft.drawString("SCHWARZ, links GRUEN, rechts ROT?", SCREEN_W / 2, 54);
+    tft.fillRoundRect(16, 90, 136, 120, 10, TFT_GREEN);
+    tft.fillRoundRect(SCREEN_W - 152, 90, 136, 120, 10, TFT_RED);
+    tft.setFreeFont(&FreeSansBold12pt7b);
+    tft.setTextColor(TFT_BLACK, TFT_GREEN);
+    tft.drawString("JA", 84, 150);
+    tft.setTextColor(TFT_WHITE, TFT_RED);
+    tft.drawString("NEIN", SCREEN_W - 84, 150);
+
+    int16_t rx, ry;
+    if (!sampleRaw(rx, ry)) continue;
+    TS_Point tp;
+    tp.x = rx;
+    tp.y = ry;
+    int16_t x, y;
+    mapPoint(tp, x, y);
+    if (x < SCREEN_W / 2) break;  // JA
+    invFlip = !invFlip;           // NEIN: umschalten und erneut fragen
+    applyInversion();
+  }
+  saveInversion();
+  Serial.printf("[tft] Farbinvertierung: %s\n", (INV_BASIS ^ invFlip) ? "an" : "aus");
+  tft.setFreeFont(&FreeSans9pt7b);
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
 }
 
 void begin(const char* title, const char* subtitle) {
   tft.init();
   tft.setRotation(1);
+  loadInversion();
+  applyInversion();
   tft.fillScreen(TFT_BLACK);
 
   ledcSetup(BL_CHANNEL, 5000, 8);
@@ -272,7 +330,7 @@ void begin(const char* title, const char* subtitle) {
   tft.drawString(subtitle, SCREEN_W / 2, 155);
   tft.drawString("v" FATBOX_VERSION " - nur zu Ausbildungszwecken", SCREEN_W / 2, 222);
   tft.setTextFont(1);
-  tft.drawString("Bildschirm beruehren = Touch kalibrieren", SCREEN_W / 2, 180);
+  tft.drawString("Beruehren = Touch kalibrieren + Farbtest", SCREEN_W / 2, 180);
 
   // Grund des letzten Neustarts (Diagnose ohne PC)
   const char* grund = "?";
