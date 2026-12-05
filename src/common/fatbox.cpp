@@ -600,6 +600,80 @@ String ascii(const String& in) {
   return out;
 }
 
+// Basistext für Schrift 2: Umlaute -> Grundbuchstabe, Positionen merken
+struct UmlautPos {
+  int16_t idx;
+  bool    gross;
+};
+static String umlautBasis(const String& in, UmlautPos* pos, int& n, int maxPos) {
+  String out;
+  n = 0;
+  const uint8_t* s = (const uint8_t*)in.c_str();
+  size_t len = in.length();
+  for (size_t i = 0; i < len; i++) {
+    if (s[i] == 0xC3 && i + 1 < len) {
+      char basis = 0;
+      bool gross = false;
+      switch (s[i + 1]) {
+        case 0xA4: basis = 'a'; break;
+        case 0xB6: basis = 'o'; break;
+        case 0xBC: basis = 'u'; break;
+        case 0x84: basis = 'A'; gross = true; break;
+        case 0x96: basis = 'O'; gross = true; break;
+        case 0x9C: basis = 'U'; gross = true; break;
+      }
+      if (basis) {
+        if (n < maxPos) pos[n++] = {(int16_t)out.length(), gross};
+        out += basis;
+        i++;
+        continue;
+      }
+    }
+    // alles andere wie gehabt transliterieren (ß -> ss, Gedankenstrich -> - ...)
+    size_t start = i;
+    if ((s[i] & 0xE0) == 0xC0) i += 1;
+    else if ((s[i] & 0xF0) == 0xE0) i += 2;
+    else if ((s[i] & 0xF8) == 0xF0) i += 3;
+    out += ascii(in.substring(start, i + 1));
+  }
+  return out;
+}
+
+int16_t textWidth2(const String& utf8) {
+  UmlautPos pos[16];
+  int n;
+  tft.setTextFont(2);
+  return tft.textWidth(umlautBasis(utf8, pos, n, 16));
+}
+
+void drawText2(const String& utf8, int16_t x, int16_t y, uint8_t datum, uint16_t fg, uint16_t bg) {
+  UmlautPos pos[16];
+  int n;
+  String basis = umlautBasis(utf8, pos, n, 16);
+  tft.setTextFont(2);
+  tft.setTextDatum(datum);
+  tft.setTextColor(fg, bg);
+  tft.drawString(basis, x, y);
+  if (!n) return;
+  int16_t w = tft.textWidth(basis);
+  int16_t left = x, top = y;
+  uint8_t spalte = datum % 3, zeile = datum / 3;
+  if (spalte == 1) left = x - w / 2;
+  else if (spalte == 2) left = x - w;
+  if (zeile == 1) top = y - 8;
+  else if (zeile == 2) top = y - 16;
+  for (int k = 0; k < n; k++) {
+    int16_t cx = left + tft.textWidth(basis.substring(0, pos[k].idx));
+    int16_t cw = tft.textWidth(basis.substring(pos[k].idx, pos[k].idx + 1));
+    // Großbuchstaben: Platz schaffen, Punkte direkt über die Kappe
+    int16_t dy = pos[k].gross ? top + 1 : top + 3;
+    if (pos[k].gross) tft.fillRect(cx, top + 2, cw, 1, bg);
+    int16_t x1 = cx + (cw - 1) / 2 - 2, x2 = cx + (cw - 1) / 2 + 1;
+    tft.fillRect(x1, dy, 1, 1, fg);
+    tft.fillRect(x2, dy, 1, 1, fg);
+  }
+}
+
 void drawLed(int16_t cx, int16_t cy, int16_t r, uint16_t onColor, uint16_t offColor, bool on) {
   tft.fillCircle(cx, cy, r, on ? onColor : offColor);
   tft.drawCircle(cx, cy, r, on ? TFT_WHITE : 0x4208);
@@ -622,7 +696,8 @@ void drawCentered(const Rect& r, const String& text, const GFXfont* font, uint16
   for (int l = 0; l < lines; l++) {
     int end = text.indexOf('\n', start);
     if (end < 0) end = text.length();
-    tft.drawString(text.substring(start, end), r.x + r.w / 2, y);
+    if (!font) drawText2(text.substring(start, end), r.x + r.w / 2, y, MC_DATUM, fg, bg);
+    else tft.drawString(text.substring(start, end), r.x + r.w / 2, y);
     y += lh;
     start = end + 1;
   }

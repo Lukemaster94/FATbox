@@ -1,10 +1,12 @@
 // FATbox – CYD 2: Feuerwehr-Bedienfeld (FBF) in Anlehnung an DIN 14661
 //
-// Anzeigen:  Übertragungseinrichtung ausgelöst, Löschanlage ausgelöst (rot)
-//            Übertragungseinrichtung ab, Akustische Signale ab,
-//            Brandfallsteuerungen ab (gelb)
-// Tasten:    ÜE ab, ÜE prüfen, Akustische Signale ab, Brandfallsteuerungen ab,
-//            BMZ rückstellen, Schlüssel (Bedienfreigabe)
+// Anzeigen:  Bedienfeld in Betrieb (grün)
+//            Übertragungseinrichtung ausgelöst, Löschanlage ausgelöst (rot)
+// Schalter:  ÜE ab, Akustische Signale ab, Brandfallsteuerungen ab
+//            (rastend, gelbe LED in der Taste)
+// Taster:    ÜE prüfen, BMZ rückstellen (rote LED: Brandmeldezustand,
+//            15 min Nachleuchten nach Rückstellung an der BMZ)
+// Schließung: Feuerwehrschließung (Bedienfreigabe)
 //
 // Die Logik liegt in der Zentrale (FAT-CYD). Das FBF sendet nur Tastendrücke
 // und zeigt den Zustand an. Der Lautsprecher gibt die Hausalarm-Hupen wieder.
@@ -115,22 +117,26 @@ static void funkVerarbeiten() {
 // ===========================================================================
 //  Oberfläche
 // ===========================================================================
-static const uint16_t C_GEHAEUSE = 0x6000;   // dunkles Feuerwehrrot
+static const uint16_t C_GEHAEUSE = 0xA8E3;   // RAL 3000 feuerrot
+static const uint16_t C_TASTE    = 0xC638;
+static const uint16_t C_TASTE_PR = 0x8C51;
+static const uint16_t C_SCHATTEN = 0x6841;
 
 struct Taste {
   Rect        r;
   const char* label;
   Cmd         cmd;
   uint16_t    ledBit;      // 0 = keine Anzeige in der Taste
+  bool        ledRot;
 };
 
 static Taste tasten[6] = {
-    {{4, 80, 154, 50},    "Uebertragungs-\neinrichtung ab",      CMD_UE_AB,      LED_UE_AB},
-    {{162, 80, 154, 50},  "Uebertragungs-\neinrichtung pruefen", CMD_UE_PRUEFEN, 0},
-    {{4, 134, 154, 50},   "Akustische\nSignale ab",              CMD_AKUSTIK_AB, LED_AKUSTIK_AB},
-    {{162, 134, 154, 50}, "Brandfall-\nsteuerungen ab",          CMD_BFS_AB,     LED_BFS_AB},
-    {{4, 188, 154, 50},   "BMZ\nrueckstellen",                   CMD_BMZ_RESET,  0},
-    {{162, 188, 154, 50}, "Schluessel\n(1 s halten)",            CMD_NONE,       0},
+    {{6, 82, 150, 48},   "Übertragungs-\neinrichtung ab",      CMD_UE_AB,      LED_UE_AB,        false},
+    {{164, 82, 150, 48}, "Übertragungs-\neinrichtung prüfen",  CMD_UE_PRUEFEN, 0,                false},
+    {{6, 136, 150, 48},  "Akustische\nSignale ab",             CMD_AKUSTIK_AB, LED_AKUSTIK_AB,   false},
+    {{164, 136, 150, 48},"Brandfall-\nsteuerungen ab",         CMD_BFS_AB,     LED_BFS_AB,       false},
+    {{6, 190, 150, 46},  "BMZ\nrückstellen",                   CMD_BMZ_RESET,  LED_RUECKSTELLEN, true},
+    {{164, 190, 150, 46},"Feuerwehr-\nschlüssel",             CMD_NONE,       0,                false},
 };
 static constexpr int TASTE_SCHLUESSEL = 5;
 
@@ -155,52 +161,38 @@ static void zeigeHinweis(const String& text, uint32_t dauer) {
 }
 
 static void zeichneTitel() {
-  tft.fillRect(0, 0, SCREEN_W, 26, Ui::C_FBF_RED);
-  tft.setTextDatum(ML_DATUM);
-  tft.setFreeFont(&FreeSansBold9pt7b);
+  tft.fillRect(0, 0, SCREEN_W, 24, C_GEHAEUSE);
   if (millis() < hinweisBis) {
-    tft.setTextColor(Ui::C_YELLOW, Ui::C_FBF_RED);
-    tft.drawString(Ui::fit(hinweis, SCREEN_W - 12), 6, 13);
+    tft.fillRoundRect(4, 2, SCREEN_W - 8, 20, 4, Ui::C_YELLOW);
+    Ui::drawText2(hinweis, SCREEN_W / 2, 12, MC_DATUM, TFT_BLACK, Ui::C_YELLOW);
     return;
   }
-  tft.setTextFont(2);
-  tft.setTextColor(TFT_WHITE, Ui::C_FBF_RED);
-  tft.drawString("FEUERWEHR-BEDIENFELD", 6, 13);
+  Ui::drawText2("Feuerwehr-Bedienfeld", 8, 12, ML_DATUM, TFT_WHITE, C_GEHAEUSE);
 
-  // Status als farbiges Abzeichen rechts
-  const char* txt;
-  uint16_t bg;
-  if (!verbunden()) {
-    static char suche[24];
-    snprintf(suche, sizeof(suche), "SUCHE BMZ K%u", Link::channel());
-    txt = suche;
-    bg = blink ? Ui::C_YELLOW : Ui::C_YEL_DARK;
-  } else if (schluesselNoetig()) {
-    txt = aufgeschlossen ? "FREI" : "GESPERRT";
-    bg = aufgeschlossen ? Ui::C_GREEN : Ui::C_YELLOW;
+  // Betriebsanzeige rechts
+  bool v = verbunden();
+  if (v) {
+    Ui::drawLed(SCREEN_W - 120, 12, 6, Ui::C_GREEN, Ui::C_GRN_DARK, true);
+    Ui::drawText2("in Betrieb", SCREEN_W - 108, 12, ML_DATUM, TFT_WHITE, C_GEHAEUSE);
   } else {
-    txt = "BEREIT";
-    bg = Ui::C_GREEN;
+    char buf[24];
+    snprintf(buf, sizeof(buf), "Suche BMZ K%u", Link::channel());
+    Ui::drawLed(SCREEN_W - 120, 12, 6, Ui::C_GREEN, Ui::C_GRN_DARK, blink);
+    Ui::drawText2(buf, SCREEN_W - 108, 12, ML_DATUM, Ui::C_YELLOW, C_GEHAEUSE);
   }
-  int16_t w = tft.textWidth(txt) + 16;
-  Rect r = {(int16_t)(SCREEN_W - 4 - w), 4, w, 19};
-  tft.fillRoundRect(r.x, r.y, r.w, r.h, 9, bg);
-  Ui::drawCentered(r, txt, nullptr, TFT_BLACK, bg);
 }
 
 static void zeichneAnzeige(int16_t y, bool an, const char* text) {
-  tft.fillRoundRect(4, y, SCREEN_W - 8, 23, 4, Ui::C_PANEL);
-  Ui::drawLed(18, y + 11, 8, Ui::C_RED, Ui::C_RED_DARK, an);
-  tft.setTextFont(2);
-  tft.setTextDatum(ML_DATUM);
-  tft.setTextColor(an ? TFT_WHITE : Ui::C_DIM, Ui::C_PANEL);
-  tft.drawString(text, 34, y + 12);
+  tft.fillRect(0, y, SCREEN_W, 24, C_GEHAEUSE);
+  Ui::drawLed(20, y + 12, 8, Ui::C_RED, Ui::C_RED_DARK, an);
+  Ui::drawText2(text, 36, y + 12, ML_DATUM, TFT_WHITE, C_GEHAEUSE);
 }
 
 static void zeichneAnzeigen() {
   uint16_t l = leds();
-  zeichneAnzeige(29, l & LED_UE_AUSGELOEST, "Uebertragungseinrichtung ausgeloest");
-  zeichneAnzeige(54, l & LED_LOESCHANLAGE, "Loeschanlage ausgeloest");
+  zeichneAnzeige(27, l & LED_UE_AUSGELOEST, "Übertragungseinrichtung ausgelöst");
+  zeichneAnzeige(52, l & LED_LOESCHANLAGE, "Löschanlage ausgelöst");
+  tft.drawFastHLine(6, 78, SCREEN_W - 12, 0xD69A);
 }
 
 static void zeichneTaste(int i) {
@@ -208,28 +200,38 @@ static void zeichneTaste(int i) {
   bool pressed = gedrueckt == i;
   bool aktiv = bedienbar() || i == TASTE_SCHLUESSEL;
   uint16_t fg = aktiv ? TFT_BLACK : 0x7BEF;
+  uint16_t bg = pressed ? C_TASTE_PR : C_TASTE;
 
   String label = t.label;
   if (i == TASTE_SCHLUESSEL && !schluesselNoetig()) {
     label = "Bedienung\nfrei";
     fg = 0x7BEF;
-  } else if (i == TASTE_SCHLUESSEL) {
-    label = aufgeschlossen ? "Abschliessen\n(1 s halten)" : "Aufschliessen\n(1 s halten)";
   }
 
-  bool hatLed = t.ledBit || (i == TASTE_SCHLUESSEL && schluesselNoetig());
+  bool schloss = i == TASTE_SCHLUESSEL && schluesselNoetig();
+  bool hatLed = t.ledBit || schloss;
   Rect textR = t.r;
   if (hatLed) {
     textR.x += 26;
     textR.w -= 28;
   }
-  Ui::drawButton(t.r, "", Ui::C_BUTTON, fg, nullptr, pressed, TFT_BLACK);
-  Ui::drawCentered(textR, label, nullptr, fg, pressed ? Ui::C_BUTTON_PR : Ui::C_BUTTON);
+  tft.fillRoundRect(t.r.x + 2, t.r.y + 3, t.r.w, t.r.h, 6, C_SCHATTEN);
+  tft.fillRoundRect(t.r.x, t.r.y, t.r.w, t.r.h, 6, bg);
+  tft.drawRoundRect(t.r.x, t.r.y, t.r.w, t.r.h, 6, 0x4208);
+  Ui::drawCentered(textR, label, nullptr, fg, bg);
 
+  int16_t lx = t.r.x + 16, ly = t.r.y + t.r.h / 2;
   if (t.ledBit) {
-    Ui::drawLed(t.r.x + 16, t.r.y + t.r.h / 2, 8, Ui::C_YELLOW, Ui::C_YEL_DARK, leds() & t.ledBit);
-  } else if (hatLed) {
-    Ui::drawLed(t.r.x + 16, t.r.y + t.r.h / 2, 8, Ui::C_GREEN, Ui::C_GRN_DARK, aufgeschlossen);
+    bool an = leds() & t.ledBit;
+    if (t.ledRot) Ui::drawLed(lx, ly, 8, Ui::C_RED, Ui::C_RED_DARK, an);
+    else Ui::drawLed(lx, ly, 8, Ui::C_YELLOW, Ui::C_YEL_DARK, an);
+  } else if (schloss) {
+    // Schließzylinder: Schlitz waagerecht = geschlossen, senkrecht = offen
+    tft.fillCircle(lx, ly, 10, 0xBDD7);
+    tft.drawCircle(lx, ly, 10, 0x4208);
+    tft.fillCircle(lx, ly, 7, 0x8410);
+    if (aufgeschlossen) tft.fillRect(lx - 1, ly - 6, 3, 13, TFT_BLACK);
+    else tft.fillRect(lx - 6, ly - 1, 13, 3, TFT_BLACK);
   }
 }
 
@@ -261,7 +263,7 @@ static void beiBeruehrung(const TouchEvent& ev) {
     if (!verbunden()) {
       zeigeHinweis("Keine Verbindung zur BMZ");
     } else if (!bedienbar()) {
-      zeigeHinweis("Gesperrt - erst aufschliessen");
+      zeigeHinweis("Gesperrt - Feuerwehrschlüssel 1 s halten");
     } else {
       befehl(tasten[hit].cmd);
     }
@@ -326,7 +328,10 @@ static void tonUndLed() {
   Sound::setPattern(hupen ? Sound::HUPE_DIN33404 : Sound::OFF);
   Sound::update();
 
+  // RGB-LED auf der Rückseite: Feuerwehr-Blitzleuchte (blitzt bei ausgelöster ÜE)
+  bool blitz = (millis() % 1000) < 60 || ((millis() % 1000) > 140 && (millis() % 1000) < 200);
   if (!v) RgbLed::set(false, false, blink);
+  else if (st.leds & LED_UE_AUSGELOEST) RgbLed::set(blitz, false, blitz);
   else if (st.leds & LED_FEUER) RgbLed::set(true, false, false);
   else if (st.leds & (LED_UE_AB | LED_AKUSTIK_AB | LED_BFS_AB)) RgbLed::set(true, true, false);
   else RgbLed::set(false, true, false);

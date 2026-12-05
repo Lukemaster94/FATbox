@@ -42,9 +42,10 @@ server.listen(0, '127.0.0.1', async () => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(url);
-  await page.waitForSelector('#grp .card');
-  await page.screenshot({ path: path.join(OUT, 'web_1_melder.png') });
-  for (const [tab, name] of [['szen', 'web_2_szenarien'], ['bed', 'web_3_bedienung'], ['log', 'web_4_protokoll']]) {
+  await page.waitForSelector('#grp .card', { state: 'attached' });
+  await page.waitForFunction(() => document.getElementById('lcd').textContent.length > 0);
+  await page.screenshot({ path: path.join(OUT, 'web_0_live.png'), fullPage: true });
+  for (const [tab, name] of [['melder', 'web_1_melder'], ['szen', 'web_2_szenarien'], ['bed', 'web_3_bedienung'], ['log', 'web_4_protokoll'], ['cfg', 'web_5_konfig']]) {
     await page.click(`nav button[data-t=${tab}]`);
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(OUT, `${name}.png`) });

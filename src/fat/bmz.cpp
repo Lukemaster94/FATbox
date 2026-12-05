@@ -70,46 +70,68 @@ const char* Bmz::defaultConfig() {
   "wlan": { "ssid": "", "passwort": "feuerwehr112" },
   "einstellungen": { "lautstaerke": 60, "fbfSchluessel": true },
   "gruppen": [
-    { "mg": 1,  "text": "UG Heizungsraum",            "typ": "RM",  "lk": 1, "melder": 3 },
-    { "mg": 2,  "text": "UG Flur / Lager",            "typ": "RM",  "lk": 1, "melder": ["Flur Ost", "Flur West", "Lager Sport", "Lager Hausmeister", "Elektroverteilung"] },
-    { "mg": 3,  "text": "EG Treppenhaus Nord",        "typ": "HFM", "lk": 2, "melder": ["Haupteingang", "Ausgang Schulhof"] },
-    { "mg": 4,  "text": "EG Verwaltung",              "typ": "RM",  "lk": 2, "melder": ["Sekretariat", "Schulleitung", "Kopierraum", "Archiv"] },
-    { "mg": 5,  "text": "EG Mensa Küche",            "typ": "WM",  "lk": 3, "melder": ["Kochbereich", "Spülküche", "Kühlraum Vorraum"] },
-    { "mg": 6,  "text": "EG Mensa Speisesaal",        "typ": "RM",  "lk": 3, "melder": 6 },
-    { "mg": 7,  "text": "1. OG Klassenräume West",   "typ": "RM",  "lk": 4, "melder": ["R 1.01", "R 1.02", "R 1.03", "R 1.04", "R 1.05", "R 1.06", "Flur", "Teeküche"] },
-    { "mg": 8,  "text": "1. OG Chemie / Physik",      "typ": "RM",  "lk": 5, "melder": ["Chemie Hörsaal", "Chemie Vorbereitung", "Physik", "Sammlung Gefahrstoffe"] },
-    { "mg": 9,  "text": "1. OG Treppenhaus Süd",     "typ": "HFM", "lk": 4, "melder": 2 },
-    { "mg": 10, "text": "2. OG Aula Zwischendecke",   "typ": "RM",  "lk": 6, "melder": 6 },
-    { "mg": 11, "text": "UG Tiefgarage Sprinkler",    "typ": "LA",  "lk": 7, "melder": ["Alarmventilstation"] },
-    { "mg": 12, "text": "DG Aufzugsmaschinenraum",    "typ": "RM",  "lk": 8, "melder": 1 }
+    { "mg": 1,  "text": "UG Heizungsraum",      "typ": "RM",  "lk": 1, "melder": ["Brenner", "Speicher", "Zugang"] },
+    { "mg": 2,  "text": "UG Flur / Lager",      "typ": "RM",  "lk": 1, "melder": ["Flur Ost", "Flur West", "Lager Sport", "Lager Hausmeister", "Elektroverteilung"] },
+    { "mg": 3,  "text": "EG Treppenhaus Nord",  "typ": "HFM", "lk": 2, "melder": ["Haupteingang", "Ausgang Schulhof"] },
+    { "mg": 4,  "text": "EG Verwaltung",        "typ": "RM",  "lk": 2, "melder": ["Sekretariat", "Schulleitung", "Kopierraum", "Archiv"] },
+    { "mg": 5,  "text": "EG Mensa Küche",       "typ": "WM",  "lk": 3, "melder": ["Kochbereich", "Spülküche", "Kühlraum Vorraum"] },
+    { "mg": 6,  "text": "EG Mensa Speisesaal",  "typ": "RM",  "lk": 3, "melder": 6 },
+    { "mg": 7,  "text": "1.OG Klassen West",    "typ": "RM",  "lk": 4, "melder": ["R 1.01", "R 1.02", "R 1.03", "R 1.04", "R 1.05", "R 1.06", "Flur", "Teeküche"] },
+    { "mg": 8,  "text": "1.OG Chemie/Physik",   "typ": "RM",  "lk": 5, "melder": ["Chemie Hörsaal", "Chemie Vorbereitung", "Physik", "Sammlung Gefahrstoffe"] },
+    { "mg": 9,  "text": "1.OG Treppenh. Süd",   "typ": "HFM", "lk": 4, "melder": ["Flur Chemie", "Ausgang Süd"] },
+    { "mg": 10, "text": "2.OG Aula Zw.-Decke",  "typ": "RM",  "lk": 6, "melder": 6 },
+    { "mg": 11, "text": "UG TG Sprinkler",      "typ": "LA",  "lk": 7, "melder": ["Alarmventilstation"] },
+    { "mg": 12, "text": "DG Aufzugsmaschinen",  "typ": "RM",  "lk": 8, "melder": 1 }
   ],
   "szenarien": [
     { "name": "Küchenbrand Mensa",
-      "beschreibung": "Wärmemelder Küche, Ausbreitung in den Speisesaal.",
+      "beschreibung": "Wärmemelder Küche, Ausbreitung in den Speisesaal. Lernziel: erste/letzte Meldung lesen, weitere Meldungen blättern.",
       "schritte": [
         { "t": 0,   "aktion": "alarm", "mg": 5, "m": 1 },
         { "t": 60,  "aktion": "alarm", "mg": 6, "m": 2 },
         { "t": 120, "aktion": "alarm", "mg": 6, "m": 4 }
       ] },
     { "name": "Täuschungsalarm Kopierraum",
-      "beschreibung": "Einzelner Rauchmelder, nach Erkundung rückstellbar.",
+      "beschreibung": "Einzelner Rauchmelder (Staub aus dem Kopierer). Nach Erkundung über das FBF rückstellbar.",
       "schritte": [
         { "t": 0, "aktion": "alarm", "mg": 4, "m": 3, "bleibt": false }
       ] },
     { "name": "Handfeuermelder Treppenhaus",
-      "beschreibung": "Druckknopfmelder eingeschlagen - bleibt bis zum Tausch der Scheibe ausgelöst.",
+      "beschreibung": "Druckknopfmelder eingeschlagen. Löst nach dem Rückstellen erneut aus, bis der Melder vor Ort zurückgesetzt ist (Ausbilder: Melder zurücksetzen).",
       "schritte": [
         { "t": 0, "aktion": "alarm", "mg": 3, "m": 2 }
       ] },
     { "name": "Brand Zwischendecke Aula",
-      "beschreibung": "Verdeckter Brand, Folgemeldungen in kurzen Abständen.",
+      "beschreibung": "Verdeckter Brand, Folgemeldungen in kurzen Abständen. Lernziel: Brandausbreitung am FAT erkennen.",
       "schritte": [
         { "t": 0,  "aktion": "alarm", "mg": 10, "m": 2 },
         { "t": 45, "aktion": "alarm", "mg": 10, "m": 3 },
         { "t": 90, "aktion": "alarm", "mg": 10, "m": 5 }
       ] },
+    { "name": "Brandausbreitung Chemie",
+      "beschreibung": "Brand in der Gefahrstoffsammlung, Ausbreitung über den Flur, Person betätigt Handfeuermelder. Viele Meldungen zum Blättern.",
+      "schritte": [
+        { "t": 0,   "aktion": "alarm", "mg": 8, "m": 4 },
+        { "t": 40,  "aktion": "alarm", "mg": 8, "m": 2 },
+        { "t": 75,  "aktion": "alarm", "mg": 9, "m": 1 },
+        { "t": 110, "aktion": "alarm", "mg": 7, "m": 7 },
+        { "t": 150, "aktion": "alarm", "mg": 8, "m": 1 }
+      ] },
+    { "name": "Betreiber hat schon zurückgestellt",
+      "beschreibung": "Hausmeister stellt die BMZ vor Eintreffen zurück. FAT ist leer, aber die rote LED 'BMZ rückstellen' am FBF leuchtet 15 min nach. Lernziel: trotzdem erkunden!",
+      "schritte": [
+        { "t": 0,  "aktion": "alarm", "mg": 2, "m": 5, "bleibt": false },
+        { "t": 45, "aktion": "rueckstellen" }
+      ] },
+    { "name": "ÜE ab wegen Bauarbeiten",
+      "beschreibung": "Betreiber hat die ÜE wegen Bauarbeiten abgeschaltet (gelbe LED 'ÜE ab' am FBF). Brand im Lager - keine Weiterleitung an die Leitstelle.",
+      "schritte": [
+        { "t": 0,  "aktion": "ue_ab" },
+        { "t": 20, "aktion": "alarm", "mg": 2, "m": 3 },
+        { "t": 70, "aktion": "alarm", "mg": 2, "m": 4 }
+      ] },
     { "name": "Revision: abgeschaltete Gruppe",
-      "beschreibung": "MG 7 abgeschaltet, Störung MG 12, anschließend Handfeuermelder.",
+      "beschreibung": "MG 7 abgeschaltet, Störung MG 12. Melder in MG 7 löst ohne Meldung aus, danach Handfeuermelder. Lernziel: Anzeigeebene Störung/Abschaltung abrufen.",
       "schritte": [
         { "t": 0,  "aktion": "abschalten", "mg": 7 },
         { "t": 0,  "aktion": "stoerung", "mg": 12 },
@@ -117,16 +139,29 @@ const char* Bmz::defaultConfig() {
         { "t": 40, "aktion": "alarm", "mg": 9, "m": 1 }
       ] },
     { "name": "Sprinkler Tiefgarage",
-      "beschreibung": "Löschanlage ausgelöst, Folgemeldung Rauchmelder UG.",
+      "beschreibung": "Löschanlage ausgelöst (rote LED am FBF), Folgemeldung Rauchmelder UG.",
       "schritte": [
         { "t": 0,  "aktion": "alarm", "mg": 11, "m": 1 },
         { "t": 30, "aktion": "alarm", "mg": 2, "m": 1 }
       ] },
-    { "name": "Netzausfall",
-      "beschreibung": "Nur Störungen - kein Brand.",
+    { "name": "Schwelbrand Heizungsraum",
+      "beschreibung": "Zwei Rauchmelder. Nach 5 min ist der Raum belüftet - erst dann lässt sich die BMZ dauerhaft zurückstellen.",
       "schritte": [
-        { "t": 0,   "aktion": "systemstoerung", "text": "Netzausfall - Notstrombetrieb" },
-        { "t": 90,  "aktion": "systemstoerung", "text": "Akkuspannung niedrig" }
+        { "t": 0,   "aktion": "alarm", "mg": 1, "m": 1 },
+        { "t": 30,  "aktion": "alarm", "mg": 1, "m": 2 },
+        { "t": 300, "aktion": "melder_aus", "mg": 1 }
+      ] },
+    { "name": "Störung und Brand",
+      "beschreibung": "Drahtbruch MG 10 (Störung, nur gelbe LED am FAT), danach Brand im Speisesaal.",
+      "schritte": [
+        { "t": 0,  "aktion": "stoerung", "mg": 10 },
+        { "t": 60, "aktion": "alarm", "mg": 6, "m": 1 }
+      ] },
+    { "name": "Netzausfall",
+      "beschreibung": "Nur Störungen - kein Brand. Am FAT über die Taste Anzeigeebene abrufen.",
+      "schritte": [
+        { "t": 0,  "aktion": "systemstoerung", "text": "Netzausfall Notstrom" },
+        { "t": 90, "aktion": "systemstoerung", "text": "Akku Spannung tief" }
       ] }
   ]
 })json";
@@ -352,7 +387,7 @@ std::vector<Meldung>& Bmz::liste(Art a) {
 
 uint16_t Bmz::ledBits() const {
   using namespace Proto;
-  if (lampentestAktiv()) return 0x01FF;
+  if (lampentestAktiv()) return 0x03FF;
   uint16_t b = LED_BETRIEB;
   if (ueAusgeloest) b |= LED_UE_AUSGELOEST;
   if (loeschanlage) b |= LED_LOESCHANLAGE;
@@ -362,6 +397,8 @@ uint16_t Bmz::ledBits() const {
   if (!feuer.empty()) b |= LED_FEUER;
   if (!stoerungen.empty()) b |= LED_STOERUNG;
   if (!abschaltungen.empty()) b |= LED_ABSCHALTUNG;
+  if (!feuer.empty() || (rueckstellLedBis && (int32_t)(rueckstellLedBis - millis()) > 0))
+    b |= LED_RUECKSTELLEN;
   return b;
 }
 
@@ -495,6 +532,7 @@ void Bmz::setSystemStoerung(const String& text, bool an, const char* quelle) {
 }
 
 void Bmz::rueckstellen(const char* quelle) {
+  bool amFbf = strcmp(quelle, "FBF") == 0;
   log(String("BMZ rückstellen (") + quelle + ")");
   size_t n = feuer.size();
   uint32_t now = millis();
@@ -504,9 +542,17 @@ void Bmz::rueckstellen(const char* quelle) {
   feuer.clear();
   ueAusgeloest = false;
   loeschanlage = false;
-  akustikAb = false;
   summerAb = false;
+  // DIN 14661: Rückstellung am FBF löscht die rote LED sofort, Rückstellung durch den
+  // Betreiber an der BMZ lässt sie noch 15 Minuten nachleuchten.
+  if (amFbf) rueckstellLedBis = 0;
+  else if (n) rueckstellLedBis = now + 15UL * 60UL * 1000UL;
+  if (!amFbf && n) log("FBF-LED 'BMZ rückstellen' leuchtet 15 min nach (Rückstellung an der BMZ)");
   if (n == 0) log("Rückstellung: keine Brandmeldungen anstehend");
+  // Die Schalter am FBF rasten ein und werden durch die Rückstellung NICHT zurückgesetzt
+  if (akustikAb) log("Hinweis: 'Akustische Signale ab' ist noch eingeschaltet");
+  if (bfsAb) log("Hinweis: 'Brandfallsteuerungen ab' ist noch eingeschaltet");
+  if (ueAb) log("Hinweis: 'ÜE ab' ist noch eingeschaltet");
   if (!wieder.empty())
     log(String(wieder.size()) + " Melder weiterhin ausgelöst - Wiederauslösung in ca. 8 s");
   changed();
@@ -533,6 +579,12 @@ void Bmz::fbfBefehl(Proto::Cmd cmd, const char* quelle) {
       log(String("Akustische Signale ab: ") + (akustikAb ? "EIN" : "AUS") + q);
       break;
     case CMD_BFS_AB:
+      // Abschalten nur außerhalb des Brandmeldezustands wirksam (bereits angesteuerte
+      // Brandfallsteuerungen lassen sich nicht nachträglich zurücknehmen)
+      if (!bfsAb && !feuer.empty()) {
+        log("Brandfallsteuerungen ab - nicht wirksam im Brandmeldezustand" + q);
+        return;
+      }
       bfsAb = !bfsAb;
       log(String("Brandfallsteuerungen ab: ") + (bfsAb ? "EIN" : "AUS") + q);
       break;
@@ -561,8 +613,8 @@ void Bmz::summerQuittieren(const char* quelle) {
 }
 
 void Bmz::lampentest() {
-  lampentestBis = millis() + 3000;
-  log("Lampentest (FAT)");
+  lampentestBis = millis() + 5000;
+  log("Anzeigentest (Ausbilder)");
   changed();
 }
 
@@ -578,6 +630,7 @@ void Bmz::kaltstart() {
   }
   ueAb = ueAusgeloest = akustikAb = bfsAb = loeschanlage = summerAb = false;
   lampentestBis = 0;
+  rueckstellLedBis = 0;
   aktSzenario = -1;
   aktSchritt = 0;
   log("Kaltstart - Anlage im Normalzustand");
@@ -618,7 +671,31 @@ void Bmz::fuehreAus(const Schritt& s) {
   else if (s.aktion == "einschalten") setAbgeschaltet(s.mg, false, q);
   else if (s.aktion == "systemstoerung") setSystemStoerung(s.text, true, q);
   else if (s.aktion == "systemstoerung_aus") setSystemStoerung(s.text, false, q);
+  else if (s.aktion == "rueckstellen") rueckstellen("Betreiber an der BMZ");
+  else if (s.aktion == "melder_aus") melderBeruhigt(s.mg, s.m);
+  else if (s.aktion == "ue_ab" || s.aktion == "akustik_ab" || s.aktion == "bfs_ab") {
+    bool& x = s.aktion == "ue_ab" ? ueAb : (s.aktion == "akustik_ab" ? akustikAb : bfsAb);
+    if (!x) {
+      x = true;
+      log(String(s.aktion == "ue_ab" ? "ÜE ab" : (s.aktion == "akustik_ab" ? "Akustische Signale ab"
+                                                                           : "Brandfallsteuerungen ab")) +
+          ": EIN (Betreiber an der BMZ)");
+      changed();
+    }
+  }
   else log("Szenario: unbekannte Aktion '" + s.aktion + "'");
+}
+
+// Melder "sieht keinen Rauch mehr" (z. B. nach Belüftung): wird nach dem Rückstellen
+// nicht erneut auslösen.
+void Bmz::melderBeruhigt(uint16_t mg, uint8_t m) {
+  for (auto& a : aktiv)
+    if (a.mg == mg && (m == 0 || a.m == m)) a.bleibt = false;
+  for (size_t i = 0; i < wieder.size();)
+    if (wieder[i].mg == mg && (m == 0 || wieder[i].m == m)) wieder.erase(wieder.begin() + i);
+    else i++;
+  log(mgText(mg, m) + " meldet keinen Rauch mehr - rückstellbar");
+  changed();
 }
 
 void Bmz::update() {
@@ -711,6 +788,7 @@ void Bmz::stateJson(JsonDocument& doc) const {
   doc["akustikAb"] = akustikAb;
   doc["bfsAb"] = bfsAb;
   doc["loeschanlage"] = loeschanlage;
+  doc["rueckstellLed"] = (ledBits() & Proto::LED_RUECKSTELLEN) != 0;
   doc["summerAb"] = summerAb;
   doc["summerStumm"] = summerStumm;
   doc["hupenStumm"] = hupenStumm;

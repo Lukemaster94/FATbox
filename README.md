@@ -6,18 +6,18 @@ FATbox bildet die Feuerwehr-Peripherie einer Brandmeldeanlage nach:
 
 | CYD | Rolle | Inhalt |
 |-----|-------|--------|
-| **CYD 1** | **FAT + Zentrale** | Feuerwehr-Anzeigetableau (Erstmeldung, Folgemeldungen blättern, Summer ab, Lampentest), simulierte BMZ, WLAN-Hotspot mit Ausbilder-Web-Oberfläche |
-| **CYD 2** | **FBF** | Feuerwehr-Bedienfeld: ÜE ab, ÜE prüfen, Akustische Signale ab, Brandfallsteuerungen ab, BMZ rückstellen, Schlüssel; Lautsprecher spielt die Hausalarm-Hupen |
+| **CYD 1** | **FAT + Zentrale** | Feuerwehr-Anzeigetableau nach DIN 14662 (LCD 4 × 20 mit erster/letzter Meldung, Sammel-LEDs, weitere Meldungen, Anzeigeebene, Summer ab / Test), simulierte BMZ, WLAN-Hotspot mit Ausbilder-Web-Oberfläche |
+| **CYD 2** | **FBF** | Feuerwehr-Bedienfeld nach DIN 14661: ÜE ab, ÜE prüfen, Akustische Signale ab, Brandfallsteuerungen ab, BMZ rückstellen, Feuerwehrschlüssel; Lautsprecher spielt die Hausalarm-Hupen, RGB-LED als Blitzleuchte |
 
 Der Ausbilder steuert alles vom Handy aus: Melder auslösen, Störungen und Abschaltungen setzen, fertige Übungsszenarien starten und danach das Ereignisprotokoll für die Nachbesprechung herunterladen.
 
-| FAT – Erstmeldung | FAT – Folgemeldung | FBF |
+| FAT – erste/letzte Meldung | FAT – weitere Meldungen | FBF |
 |:---:|:---:|:---:|
 | ![FAT Erstmeldung](docs/img/fat_2_erstmeldung.png) | ![FAT Folgemeldung](docs/img/fat_4_folgemeldung.png) | ![FBF](docs/img/fbf_2_feuer_akustik_ab.png) |
-| **FAT – Normalbetrieb** | **FAT – Störung** | **FBF – gesperrt** |
+| **FAT – Normalanzeige** | **FAT – Anzeigeebene Störung** | **FBF – gesperrt** |
 | ![FAT Normal](docs/img/fat_1_normal.png) | ![FAT Störung](docs/img/fat_5_stoerung.png) | ![FBF gesperrt](docs/img/fbf_1_gesperrt.png) |
 
-<p align="center"><img src="docs/img/web_1_melder.png" width="260" alt="Ausbilder-Web-Oberfläche"> <img src="docs/img/web_2_szenarien.png" width="260" alt="Szenarien"> <img src="docs/img/web_3_bedienung.png" width="260" alt="Bedienung"></p>
+<p align="center"><img src="docs/img/web_0_live.png" width="200" alt="Live-Ansicht"> <img src="docs/img/web_1_melder.png" width="200" alt="Melder"> <img src="docs/img/web_2_szenarien.png" width="200" alt="Szenarien"> <img src="docs/img/web_3_bedienung.png" width="200" alt="Bedienung"></p>
 
 *(Bilder aus dem PC-Simulator, siehe unten.)*
 
@@ -55,51 +55,69 @@ Serielle Ausgabe (Ereignisprotokoll in Echtzeit): `pio device monitor -e fat`
 
 ## Inbetriebnahme
 
-1. Beide Geräte einschalten. Das FBF zeigt oben rechts *FREI*/*GESPERRT*, sobald es die Zentrale gefunden hat. Vorher steht dort *KEINE BMZ*.
+1. Beide Geräte einschalten. Das FBF zeigt oben rechts die grüne LED *in Betrieb*, sobald es die Zentrale gefunden hat. Vorher steht dort *Suche BMZ K…*.
 2. Mit dem Handy ins WLAN **`FATbox-XXXX`** (Passwort **`feuerwehr112`**) gehen. Die Ausbilder-Seite öffnet sich meist automatisch, sonst **http://192.168.4.1** bzw. **http://fatbox.local** aufrufen.
 3. Beim Öffnen übernimmt die FATbox die Uhrzeit vom Handy. Ohne Handy laufen die Uhren ab 00:00:00 ab dem Einschalten.
 
-**Touch kalibrieren:** Während des Startbildschirms den Bildschirm berühren oder die BOOT-Taste drücken. Danach die beiden Kreuze antippen. Die Kalibrierung bleibt gespeichert.
+**Touch kalibrieren und Farbtest:** Während des Startbildschirms den Bildschirm berühren oder die BOOT-Taste drücken. Danach die beiden Kreuze antippen und beim Farbtest ehrlich antworten (Hintergrund schwarz, links grün, rechts rot? sonst „NEIN“). Beides wird pro Gerät gespeichert.
 
 ## Bedienung
 
-### FAT (CYD 1)
+### FAT (CYD 1) – wie DIN 14662
 
-- **Kopfzeile:** FEUER / STÖRUNG / ABSCHALT. (Anzahl) und BETRIEB. Antippen wechselt die angezeigte Meldungsart. FEUER blinkt, bis der Summer quittiert ist.
-- **Meldung:** Erstmeldung / Folgemeldung, Meldergruppe/Melder, Meldertyp, Einbauort, Laufkarten-Nr., Uhrzeit.
-- **◀ ▶** blättern, **Summer ab**, **Lampentest**.
-- Nach 30 s ohne Bedienung springt das FAT zurück zur Erstmeldung. Eine neue Brandmeldung zeigt sofort die Erstmeldung.
-- Statuszeile: ÜE AUSGELÖST, LÖSCHANLAGE, ÜE AB, AKUSTIK AB, BFS AB, FBF OFFLINE.
+- **LCD 4 × 20 Zeichen:** oben die zeitlich **erste**, unten die **letzte** Meldung, je zwei Zeilen: `GGGGG/MM Typ   Feuer` und der Zusatztext (Einbauort). Im Ruhezustand Objektname, Datum/Uhrzeit und ein laufender Unterstrich als Lebenszeichen.
+- **Sammel-LEDs** *Betrieb* (grün), *Alarm* (rot), *Störung*, *Abschaltung* (gelb): Dauerlicht = diese Ebene wird angezeigt, **blinkend** = Meldungen vorhanden, aber nicht angezeigt.
+- **weitere Meldungen ▲ ▼:** blättert die obere Meldung durch, die letzte Meldung bleibt unten stehen. Die LED in der Taste zeigt, dass in dieser Richtung weitere Meldungen abrufbar sind.
+- **Anzeigeebene:** schaltet zwischen Alarm, Störung und Abschaltung um (nur wenn Störungen/Abschaltungen anliegen). Störungen und Abschaltungen erscheinen **nur** so – sonst nur als blinkende LED.
+- **Summer ab / Test:** kurz = Summer quittieren (bei jeder Folgemeldung ertönt er erneut), **≥ 5 s halten** = Anzeigentest (alle LCD-Punkte, alle LEDs, Summer).
+- Nach 30 s ohne Bedienung springt das FAT zurück auf erste/letzte Meldung bzw. die Alarmebene.
+- LCD-Beleuchtung: geht bei Bedienung oder Ereignis an und nach 10 s wieder aus, bei anstehendem Alarm bleibt sie an.
+- Ganz unten (nur für den Ausbilder): WLAN-Name, Adresse und Funkverbindung zum FBF.
 
-### FBF (CYD 2)
+### FBF (CYD 2) – wie DIN 14661
 
-- Anzeigen *Übertragungseinrichtung ausgelöst* und *Löschanlage ausgelöst*
-- Tasten mit gelber Rückmelde-LED: *ÜE ab*, *Akustische Signale ab*, *Brandfallsteuerungen ab*
-- *ÜE prüfen* und *BMZ rückstellen*
-- **Schlüssel:** Das Bedienfeld ist gesperrt, bis die Schlüssel-Taste 1 s gehalten wird (abschaltbar mit `fbfSchluessel: false`).
+- Grüne LED *Bedienfeld in Betrieb*, rote LEDs *Übertragungseinrichtung ausgelöst* und *Löschanlage ausgelöst*
+- **Schalter mit gelber LED** (rasten ein): *ÜE ab*, *Akustische Signale ab*, *Brandfallsteuerungen ab*. Sie bleiben auch nach dem Rückstellen eingeschaltet – vor dem Rückstellen also wieder ausschalten.
+- *ÜE prüfen* (nur wenn die ÜE nicht abgeschaltet ist) und *BMZ rückstellen* mit **roter LED**: leuchtet im Brandmeldezustand. Rückstellung am FBF löscht sie sofort; stellt der Betreiber an der BMZ zurück, leuchtet sie **15 Minuten nach**.
+- *Brandfallsteuerungen ab* wirkt nur außerhalb des Brandmeldezustands.
+- **Feuerwehrschlüssel:** Das Bedienfeld ist gesperrt, bis die Schlüssel-Taste 1 s gehalten wird (abschaltbar mit `fbfSchluessel: false`).
+- Die RGB-LED auf der Rückseite blitzt wie die **Blitzleuchte** am Feuerwehr-Schlüsseldepot, solange die ÜE ausgelöst ist.
 
 ### Simuliertes Anlagenverhalten
 
 | Ereignis | Verhalten |
 |----------|-----------|
 | Melder löst aus | Brandmeldung, ÜE wird ausgelöst (außer *ÜE ab*), Hupen am FBF, Summer am FAT, Brandfallsteuerungen (außer *BFS ab*) |
-| Folgealarm | erneutes Auslösen der akustischen Signale, auch wenn vorher *Akustische Signale ab* gedrückt wurde |
+| Folgealarm | Summer am FAT und akustische Signale ertönen erneut, auch nach *Akustische Signale ab* |
+| Störung / Abschaltung | am FAT nur blinkende Sammel-LED, abrufbar über *Anzeigeebene*; kein FAT-Summer (DIN 14662) |
 | Gruppe abgeschaltet | Auslösung erzeugt keine Meldung (steht im Protokoll) |
-| BMZ rückstellen | löscht Brandmeldungen, ÜE und Löschanlage. Melder mit „Rauch steht noch an“ lösen nach ca. 8 s **erneut** aus |
+| BMZ rückstellen | löscht Brandmeldungen, ÜE und Löschanlage. Melder mit „Rauch steht noch an“ lösen nach ca. 8 s **erneut** aus, bis der Ausbilder sie zurücksetzt |
 | ÜE prüfen | löst die ÜE aus (Prüfalarm), außer bei *ÜE ab* |
 | Löschanlage (Typ `LA`) | zusätzlich Anzeige *Löschanlage ausgelöst* |
 
 ### Ausbilder-Web-Oberfläche
 
-- **Melder:** jede Meldergruppe mit allen Meldern. Antippen löst aus. Pro Gruppe *Störung* und *Abschalten*. Die Option „Melder bleibt ausgelöst“ steuert, ob die Rückstellung gelingt.
+- **Live:** Spiegel von FAT-Display (erste/letzte Meldung, LEDs) und FBF – die FBF-Tasten lassen sich von hier auch bedienen. Dazu *An der BMZ rückstellen* (als Betreiber) und *Kaltstart*.
+- **Melder:** jede Meldergruppe mit allen Meldern. Antippen löst aus. Pro Gruppe *Störung*, *Abschalten* und – wenn Melder ausgelöst sind – *Melder zurücksetzen* (Rauch abgezogen / Handfeuermelder getauscht). Die Option „Melder bleibt ausgelöst“ steuert, ob die Rückstellung gelingt.
 - **Szenarien:** vordefinierte Übungsabläufe mit Zeitsteuerung (Start führt vorher einen Kaltstart aus).
-- **Bedienung:** FBF fernbedienen, Summer ab, Lampentest, Kaltstart, Störungen der Zentrale (Netzausfall, Akku, ÜE-Störung …), Ton stumm schalten und Lautstärke.
+- **Bedienung:** Summer ab, Lampentest FAT + FBF, Rückstellen an der BMZ, Kaltstart, Störungen der Zentrale (Netzausfall, Akku, ÜE-Störung …), Ton stumm schalten und Lautstärke.
 - **Protokoll:** alle Ereignisse mit Uhrzeit und Quelle (FAT, FBF, Ausbilder, Szenario), auch als Textdatei für die Nachbesprechung.
 - **Konfig:** Objekt, Meldergruppen und Szenarien als JSON bearbeiten (wird auf dem Gerät gespeichert).
 
 ## Konfiguration
 
-Mitgeliefert ist ein fiktives Übungsobjekt („Gesamtschule Am Stadtpark“) mit 12 Meldergruppen und 7 Szenarien. Eigene Objekte werden in der Web-Oberfläche unter **Konfig** eingetragen:
+Mitgeliefert ist ein fiktives Übungsobjekt („Gesamtschule Am Stadtpark“) mit 12 Meldergruppen und 12 Szenarien, u. a.:
+
+| Szenario | Lernziel |
+|----------|----------|
+| Küchenbrand Mensa / Brandausbreitung Chemie | erste/letzte Meldung lesen, *weitere Meldungen* blättern, Ausbreitung erkennen |
+| Täuschungsalarm Kopierraum | Erkundung, Rückstellung am FBF |
+| Handfeuermelder Treppenhaus / Schwelbrand Heizungsraum | Rückstellung gelingt erst, wenn der Melder zurückgesetzt bzw. der Raum belüftet ist |
+| Betreiber hat schon zurückgestellt | FAT leer, aber rote LED *BMZ rückstellen* am FBF leuchtet nach – trotzdem erkunden |
+| ÜE ab wegen Bauarbeiten | gelbe LED *ÜE ab*: keine Weiterleitung an die Leitstelle |
+| Revision / Störung und Brand / Netzausfall | Störungen und Abschaltungen über *Anzeigeebene* abrufen |
+| Sprinkler Tiefgarage | *Löschanlage ausgelöst* |
+ Eigene Objekte werden in der Web-Oberfläche unter **Konfig** eingetragen:
 
 ```json
 {
@@ -130,10 +148,10 @@ Mitgeliefert ist ein fiktives Übungsobjekt („Gesamtschule Am Stadtpark“) mi
 | `melder` | Anzahl der Melder **oder** Liste mit Einbauorten |
 | `wlan.ssid` | leer = automatisch `FATbox-XXXX`; Passwort mind. 8 Zeichen (sonst offenes WLAN) |
 | Szenario-`t` | Sekunden nach dem Start |
-| `aktion` | `alarm`, `stoerung`, `stoerung_aus`, `abschalten`, `einschalten`, `systemstoerung` (mit `text`), `systemstoerung_aus` |
+| `aktion` | `alarm`, `stoerung`, `stoerung_aus`, `abschalten`, `einschalten`, `systemstoerung` (mit `text`), `systemstoerung_aus`, `rueckstellen` (Betreiber an der BMZ), `melder_aus` (Melder sieht keinen Rauch mehr; ohne `m` = ganze Gruppe), `ue_ab`, `akustik_ab`, `bfs_ab` (Betreiber schaltet an der BMZ ab) |
 | `bleibt` | `true` (Standard): Melder sieht weiter Rauch und löst nach dem Rückstellen erneut aus |
 
-Auf den Displays werden Umlaute als ae/oe/ue/ss dargestellt, in der Web-Oberfläche normal.
+Das FAT zeigt wie ein echtes Tableau nur **20 Zeichen pro Zeile** – Gruppen- und Störungstexte daher möglichst kurz halten. Umlaute werden auf beiden Displays dargestellt.
 
 **Bitte das WLAN-Passwort ändern**, wenn die Box außerhalb der Wache eingesetzt wird. WLAN-Änderungen werden nach einem Neustart wirksam.
 

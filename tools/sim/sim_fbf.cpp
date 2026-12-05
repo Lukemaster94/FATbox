@@ -100,7 +100,7 @@ int main(int argc, char** argv) {
   check(!ackGueltig, "gesperrtes FBF sendet keinen Befehl");
 
   printf("== Brand, Schlüssel drehen, Akustik ab\n");
-  st.leds |= LED_FEUER | LED_UE_AUSGELOEST;
+  st.leds |= LED_FEUER | LED_UE_AUSGELOEST | LED_RUECKSTELLEN;
   st.flags |= FLAG_HUPEN;
   halte(239, 213, 1300);  // Schlüssel 1,3 s halten
   halte(81, 159, 150);    // Akustische Signale ab
@@ -110,7 +110,7 @@ int main(int argc, char** argv) {
 
   printf("== Verbindung zur Zentrale verloren\n");
   zentraleOnline = false;
-  lauf(2600);
+  lauf(4500);
   bild("fbf_3_offline");
 
   printf("\n%s (%d Fehler)\n", fehler ? "FEHLGESCHLAGEN" : "ALLE PRÜFUNGEN BESTANDEN", fehler);

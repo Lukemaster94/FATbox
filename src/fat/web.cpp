@@ -15,9 +15,12 @@ static DNSServer dns;
 
 static const char* QUELLE = "Ausbilder";
 
+void fatAnzeigeJson(JsonObject o);  // main.cpp: aktueller Inhalt von LCD und LEDs
+
 static void sendeZustand() {
   JsonDocument doc;
   bmz.stateJson(doc);
+  fatAnzeigeJson(doc["fat"].to<JsonObject>());
   String out;
   serializeJson(doc, out);
   server.sendHeader("Cache-Control", "no-store");
@@ -39,7 +42,8 @@ static void befehl() {
   else if (c == "st") bmz.setStoerung(mg, argAn("an"), QUELLE);
   else if (c == "sys") bmz.setSystemStoerung(server.arg("text"), argAn("an"), QUELLE);
   else if (c == "fbf") bmz.fbfBefehl((Proto::Cmd)server.arg("k").toInt(), "FBF per Web");
-  else if (c == "reset") bmz.rueckstellen(QUELLE);
+  else if (c == "reset") bmz.rueckstellen("Betreiber an der BMZ");
+  else if (c == "ruhig") bmz.melderBeruhigt(mg, m);
   else if (c == "kaltstart") bmz.kaltstart();
   else if (c == "summerab") bmz.summerQuittieren(QUELLE);
   else if (c == "lampentest") bmz.lampentest();

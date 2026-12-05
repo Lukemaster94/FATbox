@@ -73,6 +73,7 @@ enum Led : uint16_t {
   LED_STOERUNG      = 1u << 6,
   LED_ABSCHALTUNG   = 1u << 7,
   LED_BETRIEB       = 1u << 8,
+  LED_RUECKSTELLEN  = 1u << 9,   // rote LED "BMZ rückstellen": Brandmeldezustand (bzw. 15 min Nachleuchten)
 };
 
 // Zusatz-Flags im Zustandspaket
@@ -233,6 +234,11 @@ void drawButton(const Rect& r, const String& label, uint16_t bg, uint16_t fg,
 
 // Mehrzeiliger, zentrierter Text (Zeilen mit '\n' getrennt)
 void drawCentered(const Rect& r, const String& text, const GFXfont* font, uint16_t fg, uint16_t bg);
+
+// Text in Schrift 2 mit echten Umlauten (Punkte werden nachgezeichnet).
+// datum wie bei TFT_eSPI (TL_DATUM, MC_DATUM ...).
+void drawText2(const String& utf8, int16_t x, int16_t y, uint8_t datum, uint16_t fg, uint16_t bg);
+int16_t textWidth2(const String& utf8);
 
 // Text auf Breite kürzen ("...")
 String fit(const String& text, int16_t maxW);

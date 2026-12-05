@@ -48,7 +48,8 @@ struct Meldung {
 struct Schritt {
   uint32_t t = 0;        // Sekunden nach Szenariostart
   String   aktion;       // alarm | stoerung | stoerung_aus | abschalten | einschalten |
-                         // systemstoerung | systemstoerung_aus
+                         // systemstoerung | systemstoerung_aus | rueckstellen |
+                         // melder_aus | ue_ab | akustik_ab | bfs_ab
   uint16_t mg = 0;
   uint8_t  m = 0;
   bool     bleibt = true;
@@ -86,6 +87,7 @@ class Bmz {
   bool hupenStumm = false;     // Ausbilder: Hupen-Ton am FBF aus
   bool fbfAufgeschlossen = false;
   uint32_t lampentestBis = 0;
+  uint32_t rueckstellLedBis = 0;   // Nachleuchten der FBF-LED nach Rückstellung an der BMZ
   uint32_t fbfLastSeen = 0;
 
   std::vector<Meldung> feuer, stoerungen, abschaltungen;
@@ -118,6 +120,7 @@ class Bmz {
   void setSystemStoerung(const String& text, bool an, const char* quelle);
   void fbfBefehl(Proto::Cmd cmd, const char* quelle);
   void rueckstellen(const char* quelle);
+  void melderBeruhigt(uint16_t mg, uint8_t m);   // m = 0: ganze Gruppe
   void kaltstart();
   void summerQuittieren(const char* quelle);
   void lampentest();

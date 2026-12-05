@@ -68,6 +68,10 @@ class String {
     size_t p = s.find(c, from);
     return p == std::string::npos ? -1 : (int)p;
   }
+  int lastIndexOf(char c, size_t from) const {
+    size_t p = s.rfind(c, from);
+    return p == std::string::npos ? -1 : (int)p;
+  }
   void remove(size_t idx, size_t n = std::string::npos) {
     if (idx < s.size()) s.erase(idx, n);
   }

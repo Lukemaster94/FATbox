@@ -3,7 +3,7 @@
 // Aufgaben:
 //  * BMZ-Logik (bmz.cpp) und Ausbilder-Web-Oberfläche (web.cpp)
 //  * WLAN-Access-Point, über den auch das FBF per ESP-NOW angebunden ist
-//  * Darstellung als FAT: Erstmeldung, Folgemeldungen blättern, Summer ab, Lampentest
+//  * Darstellung als FAT nach DIN 14662 (erste/letzte Meldung, Anzeigeebene, Summer ab/Test)
 #include <WiFi.h>
 
 #include "bmz.h"
@@ -31,7 +31,6 @@ static void sendeZustand() {
   uint8_t f = 0;
   if (bmz.hupenAktiv()) f |= FLAG_HUPEN;
   if (bmz.hupenStumm) f |= FLAG_HUPEN_STUMM;
-  if (bmz.lampentestAktiv()) f |= FLAG_LAMPENTEST;
   if (bmz.schluesselNoetig) f |= FLAG_SCHLUESSEL;
   p.flags = f;
   p.volume = bmz.lautstaerke;
@@ -87,377 +86,506 @@ static void funkVerarbeiten() {
 }
 
 // ===========================================================================
-//  FAT-Oberfläche
+//  FAT-Oberfläche nach DIN 14662
+//
+//  * LCD-Punktmatrix 4 x 20 Zeichen: oben die zeitlich erste, unten die letzte
+//    Meldung der angezeigten Ebene (je 2 Zeilen)
+//  * Sammel-LEDs Betrieb / Alarm / Störung / Abschaltung
+//    (an = Ebene wird angezeigt, blinkend = Meldungen vorhanden, aber nicht angezeigt)
+//  * Tasten: "weitere Meldungen" (auf/ab, mit LED), "Anzeigeebene",
+//    "Summer ab / Test" (>= 5 s halten = Anzeigentest)
+//  * Rückschaltung auf erste/letzte Meldung bzw. Alarmebene nach 30 s
+//  * LCD-Beleuchtung 10 s nach Bedienung/Ereignis, bei Alarm dauerhaft
 // ===========================================================================
-enum Kat : uint8_t { K_FEUER = 0, K_STOER = 1, K_ABSCH = 2, K_INFO = 3 };
+#ifdef FATBOX_SIM
+#include <Fonts/glcdfont.c>
+#endif
 
-static const Rect PILL[4] = {{2, 2, 76, 32}, {81, 2, 76, 32}, {160, 2, 76, 32}, {239, 2, 79, 32}};
-static const Rect CONTENT = {0, 37, SCREEN_W, 150};
-static const Rect STATUSZEILE = {0, 188, SCREEN_W, 16};
-static const Rect BTN_PREV = {2, 206, 60, 32};
-static const Rect BTN_NEXT = {66, 206, 60, 32};
-static const Rect BTN_SUMMER = {130, 206, 100, 32};
-static const Rect BTN_TEST = {234, 206, 84, 32};
+enum Ebene : uint8_t { E_ALARM = 0, E_STOER = 1, E_ABSCH = 2, E_NORMAL = 3 };
 
-static Kat      kat = K_INFO;
-static int      idx = 0;
+// Gehäuse / Farben
+static constexpr uint16_t C_HAUS      = 0xA8E3;  // RAL 3000 feuerrot
+static constexpr uint16_t C_HAUS_DUN  = 0x6841;
+static constexpr uint16_t C_LCD_HELL  = 0x9E25;  // gelbgrün beleuchtet
+static constexpr uint16_t C_ZELL_HELL = 0x95C5;
+static constexpr uint16_t C_PKT_HELL  = 0x1943;
+static constexpr uint16_t C_LCD_DUNK  = 0x6BE9;  // unbeleuchtet
+static constexpr uint16_t C_ZELL_DUNK = 0x63A9;
+static constexpr uint16_t C_PKT_DUNK  = 0x1923;
+static constexpr uint16_t C_TASTE     = 0xC638;
+static constexpr uint16_t C_TASTE_PR  = 0x8C51;
+
+// LCD-Geometrie: Punkt 2 px, Zeichen 5x8 Punkte, Raster 12 x 19 px
+static constexpr int16_t LCD_X = 69, LCD_Y = 31;
+static constexpr int16_t ZCH_W = 12, ZEILE_H = 19;
+static const Rect LCD_RAHMEN = {60, 22, 256, 91};
+
+// Tasten
+static const Rect T_AUF   = {8, 140, 62, 54};
+static const Rect T_AB    = {76, 140, 62, 54};
+static const Rect T_EBENE = {160, 140, 74, 54};
+static const Rect T_SUMMER = {240, 140, 74, 54};
+enum { TK_AUF = 0, TK_AB, TK_EBENE, TK_SUMMER };
+
+static Ebene    gewaehlt = E_NORMAL;   // per Taste gewählte Ebene (E_NORMAL = automatisch)
+static int      idx = 0;               // oben angezeigte Meldung
+static uint32_t letzteBedienung = 0;
+static uint32_t letztesEreignis = 0;
 static uint32_t gezeichnetRev = 0;
 static size_t   letzteFeuerAnzahl = 0;
-static size_t   letzteStoerAnzahl = 0;
 static bool     blink = false;
 static uint32_t blinkZeit = 0;
-static int      gedrueckt = -1;     // 0..3 Pill, 10..13 Buttons
-static int      lampenPhase = -1;
+static int      gedrueckt = -1;
+static bool     testLaeuft = false;     // Anzeigentest
+static uint32_t testBis = 0;
+static bool     summerTasteLang = false;
 static String   apSsid;
-static uint32_t letzteUhr = 0;
+static String   lcdIst[4];             // aktuell gezeichneter LCD-Inhalt
+static bool     lcdHellIst = false;
+static uint8_t  lebenszeichen = 0;
 
-static size_t anzahl(Kat k) {
-  switch (k) {
-    case K_FEUER: return bmz.feuer.size();
-    case K_STOER: return bmz.stoerungen.size();
-    case K_ABSCH: return bmz.abschaltungen.size();
-    default:      return 0;
+static std::vector<Meldung>* listeVon(Ebene e) {
+  switch (e) {
+    case E_ALARM: return &bmz.feuer;
+    case E_STOER: return &bmz.stoerungen;
+    case E_ABSCH: return &bmz.abschaltungen;
+    default:      return nullptr;
   }
 }
 
-static bool summerLaeuft() {
-  return !bmz.summerAb && (!bmz.feuer.empty() || !bmz.stoerungen.empty());
+static size_t anzahl(Ebene e) {
+  auto* l = listeVon(e);
+  return l ? l->size() : 0;
 }
+
+// Angezeigte Ebene: gewählte (falls noch Meldungen), sonst Alarm bzw. Normalanzeige
+static Ebene ebene() {
+  if (gewaehlt != E_NORMAL && anzahl(gewaehlt)) return gewaehlt;
+  return bmz.feuer.empty() ? E_NORMAL : E_ALARM;
+}
+
+static bool anzeigentest() { return testLaeuft || bmz.lampentestAktiv(); }
 
 // ---------------------------------------------------------------------------
-static void zeichnePill(int i) {
-  const Rect& r = PILL[i];
-  bool lampTest = bmz.lampentestAktiv();
-  uint16_t on, off, txtOn;
-  const char* label;
-  size_t n = 0;
-  bool an;
-  switch (i) {
-    case 0:  label = "FEUER";     on = Ui::C_RED;    off = Ui::C_RED_DARK; txtOn = TFT_WHITE; n = bmz.feuer.size(); an = n > 0; break;
-    case 1:  label = "STOERUNG";  on = Ui::C_YELLOW; off = Ui::C_YEL_DARK; txtOn = TFT_BLACK; n = bmz.stoerungen.size(); an = n > 0; break;
-    case 2:  label = "ABSCHALT."; on = Ui::C_YELLOW; off = Ui::C_YEL_DARK; txtOn = TFT_BLACK; n = bmz.abschaltungen.size(); an = n > 0; break;
-    default: label = "BETRIEB";   on = Ui::C_GREEN;  off = Ui::C_GRN_DARK; txtOn = TFT_BLACK; an = true; break;
-  }
-  if (lampTest) an = true;
-  // Feuer blinkt, solange der Summer nicht quittiert ist
-  if (i == 0 && an && !lampTest && !bmz.summerAb && !blink) an = false;
-
-  uint16_t bg = an ? on : Ui::C_PANEL;
-  tft.fillRoundRect(r.x, r.y, r.w, r.h, 5, bg);
-  bool sel = (int)kat == i;
-  tft.drawRoundRect(r.x, r.y, r.w, r.h, 5, sel ? TFT_WHITE : off);
-  if (sel) tft.drawRoundRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 4, TFT_WHITE);
-
-  tft.setTextFont(2);
-  tft.setTextDatum(MC_DATUM);
-  tft.setTextColor(an ? txtOn : (n ? on : Ui::C_DIM), bg);
-  if (i < 3) {
-    tft.drawString(label, r.x + r.w / 2, r.y + 10);
-    tft.setTextFont(2);
-    tft.drawString(String(n), r.x + r.w / 2, r.y + 24);
-  } else {
-    tft.drawString(label, r.x + r.w / 2, r.y + 10);
-    tft.drawString(Bmz::zeitText(millis(), false), r.x + r.w / 2, r.y + 24);
-  }
-}
-
-static void zeichneKopf() {
-  for (int i = 0; i < 4; i++) zeichnePill(i);
-}
-
+//  LCD-Punktmatrix
 // ---------------------------------------------------------------------------
-static void streifen(const String& links, const String& rechts, uint16_t bg, uint16_t fg) {
-  tft.fillRect(CONTENT.x, CONTENT.y, CONTENT.w, 24, bg);
-  tft.setFreeFont(&FreeSansBold9pt7b);
-  tft.setTextColor(fg, bg);
-  tft.setTextDatum(ML_DATUM);
-  tft.drawString(links, 8, CONTENT.y + 12);
-  tft.setTextDatum(MR_DATUM);
-  tft.drawString(rechts, SCREEN_W - 8, CONTENT.y + 12);
+// UTF-8 -> Zeichensatz des LCD (CP437: Umlaute vorhanden)
+static String lcdText(const String& in) {
+  String out;
+  const uint8_t* s = (const uint8_t*)in.c_str();
+  size_t n = in.length();
+  for (size_t i = 0; i < n; i++) {
+    uint8_t c = s[i];
+    if (c < 0x80) {
+      out += (char)c;
+    } else if (c == 0xC3 && i + 1 < n) {
+      switch (s[++i]) {
+        case 0xA4: out += (char)0x84; break;  // ä
+        case 0xB6: out += (char)0x94; break;  // ö
+        case 0xBC: out += (char)0x81; break;  // ü
+        case 0x84: out += (char)0x8E; break;  // Ä
+        case 0x96: out += (char)0x99; break;  // Ö
+        case 0x9C: out += (char)0x9A; break;  // Ü
+        case 0x9F: out += (char)0xE0; break;  // ß (Adafruit-Zeichensatz um 1 verschoben)
+        case 0xA9: out += (char)0x82; break;  // é
+        default:   out += '?'; break;
+      }
+    } else if (c == 0xC2 && i + 1 < n) {
+      out += s[++i] == 0xB0 ? (char)0xF7 : ' ';  // ° (verschoben)
+    } else if (c == 0xE2 && i + 2 < n) {
+      i += 2;
+      out += '-';
+    } else {
+      if ((c & 0xE0) == 0xC0) i += 1;
+      else if ((c & 0xF0) == 0xE0) i += 2;
+      else if ((c & 0xF8) == 0xF0) i += 3;
+      out += '?';
+    }
+  }
+  return out;
 }
 
-static void zeichneMeldung(const Meldung& m, int i, int n) {
-  tft.fillRect(CONTENT.x, CONTENT.y, CONTENT.w, CONTENT.h, TFT_BLACK);
+static String fest(const String& lcd, size_t breite = 20) {
+  String s = lcd.substring(0, breite);
+  while (s.length() < breite) s += ' ';
+  return s;
+}
 
-  String titel;
-  uint16_t bg, fg;
-  if (m.art == Art::FEUER) {
-    titel = i == 0 ? "ERSTMELDUNG" : (i == n - 1 ? "LETZTE MELDUNG" : "FOLGEMELDUNG");
-    bg = Ui::C_RED;
-    fg = TFT_WHITE;
-  } else if (m.art == Art::STOERUNG) {
-    titel = "STOERUNG";
-    bg = Ui::C_YELLOW;
-    fg = TFT_BLACK;
-  } else {
-    titel = "ABSCHALTUNG";
-    bg = Ui::C_YELLOW;
-    fg = TFT_BLACK;
-  }
-  streifen(titel, String(i + 1) + " / " + String(n), bg, fg);
-
-  const int16_t W = SCREEN_W - 16;
-  tft.setTextDatum(TL_DATUM);
-
-  // Meldergruppe / Melder
-  char mgBuf[24];
-  if (m.mg == 0) snprintf(mgBuf, sizeof(mgBuf), "SYSTEM");
-  else if (m.melder) snprintf(mgBuf, sizeof(mgBuf), "MG %03u / %02u", m.mg, m.melder);
-  else snprintf(mgBuf, sizeof(mgBuf), "MG %03u", m.mg);
-  tft.setFreeFont(&FreeSansBold18pt7b);
-  tft.setTextColor(m.art == Art::FEUER ? Ui::C_RED : Ui::C_YELLOW, TFT_BLACK);
-  tft.drawString(mgBuf, 8, CONTENT.y + 29);
-
-  tft.setFreeFont(&FreeSansBold12pt7b);
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.setTextDatum(TR_DATUM);
-  tft.drawString(Bmz::zeitText(m.ms, false), SCREEN_W - 8, CONTENT.y + 34);
-  tft.setTextDatum(TL_DATUM);
-
-  // Art des Melders
-  tft.setFreeFont(&FreeSans9pt7b);
-  tft.setTextColor(Ui::C_DIM, TFT_BLACK);
-  String art;
-  if (m.art == Art::FEUER) art = Ui::ascii(typLang(m.typ));
-  else if (m.art == Art::STOERUNG) art = m.mg ? "Stoerung Meldergruppe" : "Stoerung Zentrale";
-  else art = "Meldergruppe abgeschaltet";
-  tft.drawString(art, 8, CONTENT.y + 62);
-
-  // Texte
-  tft.setFreeFont(&FreeSansBold12pt7b);
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.drawString(Ui::fit(Ui::ascii(m.text1), W), 8, CONTENT.y + 82);
-  if (m.text2.length()) {
-    tft.setFreeFont(&FreeSans12pt7b);
-    tft.drawString(Ui::fit(Ui::ascii(m.text2), W), 8, CONTENT.y + 106);
-  }
-
-  // Laufkarte
-  if (m.laufkarte) {
-    tft.setFreeFont(&FreeSansBold9pt7b);
-    tft.setTextColor(Ui::C_YELLOW, TFT_BLACK);
-    tft.drawString("Laufkarte Nr. " + String(m.laufkarte), 8, CONTENT.y + 132);
+static void lcdZeichen(int16_t x, int16_t y, uint8_t c, bool alle, bool hell) {
+  uint16_t zelle = hell ? C_ZELL_HELL : C_ZELL_DUNK;
+  uint16_t punkt = hell ? C_PKT_HELL : C_PKT_DUNK;
+  tft.fillRect(x, y, 10, 16, alle ? punkt : zelle);
+  if (alle || c == ' ') return;
+  for (int col = 0; col < 5; col++) {
+    uint8_t bits = font[c * 5 + col];
+    int row = 0;
+    while (row < 8) {
+      if (!(bits & (1 << row))) {
+        row++;
+        continue;
+      }
+      int start = row;
+      while (row < 8 && (bits & (1 << row))) row++;
+      tft.fillRect(x + col * 2, y + start * 2, 2, (row - start) * 2, punkt);
+    }
   }
 }
 
-static const int16_t UHR_Y = 37 + 92;
-
-static void zeichneUhr() {
-  tft.fillRect(0, UHR_Y, SCREEN_W, 28, TFT_BLACK);
-  tft.setFreeFont(&FreeSansBold18pt7b);
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.setTextDatum(TC_DATUM);
-  tft.drawString(Bmz::zeitText(millis()), SCREEN_W / 2, UHR_Y);
-  letzteUhr = millis() / 1000;
+static void lcdZeile(int z, const String& lcd, bool alle, bool hell, bool erzwingen) {
+  String t = fest(lcd);
+  if (!erzwingen && t == lcdIst[z]) return;
+  for (int i = 0; i < 20; i++) {
+    if (!erzwingen && lcdIst[z].length() == 20 && lcdIst[z][i] == t[i]) continue;
+    lcdZeichen(LCD_X + i * ZCH_W, LCD_Y + z * ZEILE_H, (uint8_t)t[i], alle, hell);
+  }
+  lcdIst[z] = t;
 }
 
-// Verbindungsstatus + Funk-Diagnose (wird im Normalbetrieb jede Sekunde aktualisiert)
-static void zeichneFunk() {
-  char buf[64];
-  snprintf(buf, sizeof(buf), "%s | Kanal %u | TX %lu RX %lu",
-           bmz.fbfVerbunden() ? "FBF verbunden" : "FBF NICHT verbunden", Link::channel(),
-           (unsigned long)Link::stats.tx, (unsigned long)Link::stats.rx);
-  tft.fillRect(0, CONTENT.y + 139, SCREEN_W, 10, TFT_BLACK);
-  tft.setTextFont(1);
-  tft.setTextDatum(TC_DATUM);
-  tft.setTextColor(bmz.fbfVerbunden() ? Ui::C_GREEN : Ui::C_YELLOW, TFT_BLACK);
-  tft.drawString(buf, SCREEN_W / 2, CONTENT.y + 140);
+static String rechtsbuendig(const String& links, const String& rechts) {
+  String l = links.substring(0, 20);
+  int frei = 20 - (int)l.length() - (int)rechts.length();
+  if (frei < 1) return (l.substring(0, 19 - rechts.length()) + " " + rechts).substring(0, 20);
+  String s = l;
+  for (int i = 0; i < frei; i++) s += ' ';
+  return s + rechts;
 }
 
-static void zeichneInfo() {
-  tft.fillRect(CONTENT.x, CONTENT.y, CONTENT.w, CONTENT.h, TFT_BLACK);
-  bool normal = bmz.feuer.empty() && bmz.stoerungen.empty() && bmz.abschaltungen.empty();
-  streifen(normal ? "NORMALBETRIEB" : "UEBERSICHT", "FAT", Ui::C_GREEN, TFT_BLACK);
-
-  tft.setTextDatum(TC_DATUM);
-  String obj = Ui::ascii(bmz.objekt);
-  tft.setFreeFont(&FreeSansBold12pt7b);
-  if (tft.textWidth(obj) > SCREEN_W - 16) tft.setFreeFont(&FreeSansBold9pt7b);
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
-  tft.drawString(Ui::fit(obj, SCREEN_W - 16), SCREEN_W / 2, CONTENT.y + 34);
-  tft.setFreeFont(&FreeSans9pt7b);
-  tft.setTextColor(Ui::C_DIM, TFT_BLACK);
-  tft.drawString(Ui::fit(Ui::ascii(bmz.adresse), SCREEN_W - 16), SCREEN_W / 2, CONTENT.y + 60);
-
-  zeichneUhr();
-
-  tft.setTextFont(1);
-  tft.setTextDatum(TC_DATUM);
-  tft.setTextColor(Ui::C_DIM, TFT_BLACK);
-  tft.drawString("WLAN " + apSsid + "  -  http://" + WiFi.softAPIP().toString(), SCREEN_W / 2,
-                 CONTENT.y + 128);
-  zeichneFunk();
+// Erste Zeile einer Meldung: Gruppe/Melder im Format GGGGG/MM, Art, Zustand
+static String kopfzeile(const Meldung& m) {
+  const char* zustand = m.art == Art::FEUER ? "Feuer" : (m.art == Art::STOERUNG ? "St\x94rung" : "Abschalt.");
+  char buf[24];
+  if (m.mg == 0) snprintf(buf, sizeof(buf), "Zentrale");
+  else if (m.melder) snprintf(buf, sizeof(buf), "%5u/%02u %s", m.mg, m.melder,
+                              m.art == Art::FEUER ? typKurz(m.typ) : "");
+  else snprintf(buf, sizeof(buf), "%5u", m.mg);
+  return rechtsbuendig(buf, zustand);
 }
 
-static void zeichneInhalt() {
-  if (bmz.lampentestAktiv()) return;
-  size_t n = anzahl(kat);
-  if (kat == K_INFO || n == 0) {
-    zeichneInfo();
+static void lcdMeldungen(String z[4]) {
+  Ebene e = ebene();
+  if (e == E_NORMAL) {
+    // Normalanzeige: Objektname (umbrochen), Datum/Uhrzeit, Lebenszeichen
+    String obj = lcdText(bmz.objekt);
+    z[0] = obj;
+    z[1] = "";
+    if (obj.length() > 20) {
+      int cut = obj.lastIndexOf(' ', 20);
+      if (cut <= 0) cut = 20;
+      z[0] = obj.substring(0, cut);
+      z[1] = obj.substring(cut + (obj[cut] == ' ' ? 1 : 0));
+    }
+    z[2] = "";
+    if (Bmz::uhrzeitGesetzt()) {
+      time_t t = time(nullptr);
+      struct tm lt;
+      localtime_r(&t, &lt);
+      char d[12], u[8];
+      strftime(d, sizeof d, "%d.%m.%Y", &lt);
+      strftime(u, sizeof u, "%H:%M", &lt);
+      z[2] = rechtsbuendig(d, u);
+    }
+    String l;
+    for (int i = 0; i < 20; i++) l += (i == lebenszeichen) ? '_' : ' ';
+    z[3] = l;
     return;
   }
-  if (idx >= (int)n) idx = n - 1;
-  zeichneMeldung(bmz.liste((Art)kat)[idx], idx, n);
-}
-
-static void zeichneStatus() {
-  tft.fillRect(STATUSZEILE.x, STATUSZEILE.y, STATUSZEILE.w, STATUSZEILE.h, TFT_BLACK);
-  struct Teil {
-    const char* text;
-    uint16_t farbe;
-    bool an;
-  } teile[] = {
-      {"UE AUSGELOEST", Ui::C_RED, bmz.ueAusgeloest},
-      {"LOESCHANLAGE", Ui::C_RED, bmz.loeschanlage},
-      {"UE AB", Ui::C_YELLOW, bmz.ueAb},
-      {"AKUSTIK AB", Ui::C_YELLOW, bmz.akustikAb},
-      {"BFS AB", Ui::C_YELLOW, bmz.bfsAb},
-      {"SUMMER AB", Ui::C_DIM, bmz.summerAb && (!bmz.feuer.empty() || !bmz.stoerungen.empty())},
-      {"FBF OFFLINE", Ui::C_BLUE, !bmz.fbfVerbunden()},
-  };
-  tft.setTextFont(2);
-  tft.setTextDatum(TL_DATUM);
-  int16_t x = 4;
-  for (auto& t : teile) {
-    if (!t.an) continue;
-    int16_t w = tft.textWidth(t.text);
-    if (x + w > SCREEN_W) break;
-    tft.setTextColor(t.farbe, TFT_BLACK);
-    tft.drawString(t.text, x, STATUSZEILE.y);
-    x += w + 10;
+  auto& v = *listeVon(e);
+  size_t n = v.size();
+  if (idx > (int)n - 2) idx = max(0, (int)n - 2);
+  const Meldung& oben = v[n == 1 ? 0 : idx];
+  z[0] = kopfzeile(oben);
+  z[1] = lcdText(oben.text1);
+  if (n >= 2) {
+    z[2] = kopfzeile(v[n - 1]);
+    z[3] = lcdText(v[n - 1].text1);
+  } else {
+    z[2] = "";
+    z[3] = "";
   }
 }
 
-static void pfeil(const Rect& r, bool links, bool aktiv, bool pressed) {
-  Ui::drawButton(r, "", Ui::C_BUTTON, TFT_BLACK, nullptr, pressed, 0x4208);
-  uint16_t c = aktiv ? TFT_BLACK : 0x9CD3;
-  int16_t cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-  if (links) tft.fillTriangle(cx + 8, cy - 9, cx + 8, cy + 9, cx - 9, cy, c);
-  else tft.fillTriangle(cx - 8, cy - 9, cx - 8, cy + 9, cx + 9, cy, c);
+static bool lcdHell() {
+  return anzeigentest() || !bmz.feuer.empty() || millis() - letzteBedienung < 10000 ||
+         millis() - letztesEreignis < 10000;
+}
+
+static void zeichneLcd(bool erzwingen = false) {
+  bool alle = anzeigentest();
+  bool hell = lcdHell();
+  if (hell != lcdHellIst) {
+    lcdHellIst = hell;
+    erzwingen = true;
+  }
+  if (erzwingen) {
+    tft.fillRect(LCD_RAHMEN.x + 3, LCD_RAHMEN.y + 3, LCD_RAHMEN.w - 6, LCD_RAHMEN.h - 6,
+                 hell ? C_LCD_HELL : C_LCD_DUNK);
+    for (auto& z : lcdIst) z = "";
+  }
+  String z[4];
+  if (alle) {
+    for (auto& t : z) t = "                    ";
+    if (erzwingen || lcdIst[0] != "~ALLE~")
+      for (int i = 0; i < 4; i++) lcdZeile(i, z[i], true, hell, true);
+    lcdIst[0] = "~ALLE~";
+    return;
+  }
+  lcdMeldungen(z);
+  bool neu = erzwingen || lcdIst[0] == "~ALLE~";
+  for (int i = 0; i < 4; i++) lcdZeile(i, z[i], false, hell, neu);
+}
+
+// ---------------------------------------------------------------------------
+//  Sammel-LEDs und Tasten
+// ---------------------------------------------------------------------------
+struct LedPos {
+  int16_t x, w;
+  const char* text;
+};
+static const LedPos LEDS[4] = {{4, 70, "Betrieb"}, {74, 64, "Alarm"}, {138, 80, "Störung"},
+                               {218, 100, "Abschaltung"}};
+static constexpr int16_t LED_Y = 126;
+
+static void zeichneLeds() {
+  bool test = anzeigentest();
+  Ebene e = ebene();
+  const uint16_t an[4] = {Ui::C_GREEN, Ui::C_RED, Ui::C_YELLOW, Ui::C_YELLOW};
+  const uint16_t aus[4] = {Ui::C_GRN_DARK, Ui::C_RED_DARK, Ui::C_YEL_DARK, Ui::C_YEL_DARK};
+  for (int i = 0; i < 4; i++) {
+    bool ein;
+    if (test) ein = true;
+    else if (i == 0) ein = millis() > 4000 || blink;  // Betrieb (blinkt beim Systemanlauf)
+    else {
+      Ebene le = (Ebene)(i - 1);
+      size_t n = anzahl(le);
+      ein = n && (e == le || blink);  // angezeigt = Dauerlicht, sonst blinkend
+    }
+    Ui::drawLed(LEDS[i].x + 9, LED_Y, 6, an[i], aus[i], ein);
+  }
+}
+
+static void zeichneLedBeschriftung() {
+  for (auto& l : LEDS) Ui::drawText2(l.text, l.x + 19, LED_Y, ML_DATUM, TFT_WHITE, C_HAUS);
+}
+
+static void taste(const Rect& r, bool pressed) {
+  tft.fillRoundRect(r.x + 2, r.y + 3, r.w, r.h, 6, C_HAUS_DUN);  // Schatten
+  tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, pressed ? C_TASTE_PR : C_TASTE);
+  tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, 0x4208);
+}
+
+static void pfeilTaste(const Rect& r, bool auf, bool ledAn, bool pressed) {
+  taste(r, pressed);
+  int16_t cx = r.x + r.w / 2, cy = r.y + r.h / 2 + 6;
+  if (auf) tft.fillTriangle(cx - 12, cy + 7, cx + 12, cy + 7, cx, cy - 9, TFT_BLACK);
+  else tft.fillTriangle(cx - 12, cy - 9, cx + 12, cy - 9, cx, cy + 7, TFT_BLACK);
+  // integrierte LED: leuchtet, wenn in dieser Richtung weitere Meldungen abrufbar sind
+  tft.fillRoundRect(cx - 9, r.y + 6, 18, 6, 2, ledAn ? Ui::C_YELLOW : Ui::C_YEL_DARK);
 }
 
 static void zeichneTasten() {
-  bool blaettern = kat != K_INFO && anzahl(kat) > 1;
-  pfeil(BTN_PREV, true, blaettern, gedrueckt == 10);
-  pfeil(BTN_NEXT, false, blaettern, gedrueckt == 11);
-  bool s = summerLaeuft();
-  Ui::drawButton(BTN_SUMMER, "Summer ab", s ? Ui::C_YELLOW : Ui::C_BUTTON, TFT_BLACK,
-                 &FreeSansBold9pt7b, gedrueckt == 12, 0x4208);
-  Ui::drawButton(BTN_TEST, "Lampen-\ntest", Ui::C_BUTTON, TFT_BLACK, nullptr, gedrueckt == 13, 0x4208);
+  Ebene e = ebene();
+  size_t n = anzahl(e);
+  bool test = anzeigentest();
+  bool hoch = test || (n > 2 && idx > 0);
+  bool runter = test || (n > 2 && idx < (int)n - 2);
+  pfeilTaste(T_AUF, true, hoch, gedrueckt == TK_AUF);
+  pfeilTaste(T_AB, false, runter, gedrueckt == TK_AB);
+  taste(T_EBENE, gedrueckt == TK_EBENE);
+  uint16_t bgE = gedrueckt == TK_EBENE ? C_TASTE_PR : C_TASTE;
+  Ui::drawCentered(T_EBENE, "Anzeige-\nebene", nullptr, TFT_BLACK, bgE);
+  taste(T_SUMMER, gedrueckt == TK_SUMMER);
+  uint16_t bgS = gedrueckt == TK_SUMMER ? C_TASTE_PR : C_TASTE;
+  Ui::drawCentered(T_SUMMER, "Summer ab\nTest", nullptr, TFT_BLACK, bgS);
+}
+
+// Ausbilder-Zeile ganz unten (nicht Teil eines echten FAT)
+static void zeichneAusbilderZeile() {
+  tft.fillRect(0, 214, SCREEN_W, 26, TFT_BLACK);
+  tft.setTextFont(1);
+  tft.setTextDatum(TL_DATUM);
+  tft.setTextColor(Ui::C_DIM, TFT_BLACK);
+  tft.drawString("WLAN " + apSsid + "  http://" + WiFi.softAPIP().toString(), 4, 217);
+  char buf[64];
+  snprintf(buf, sizeof(buf), "%s  Kanal %u  TX %lu RX %lu",
+           bmz.fbfVerbunden() ? "FBF verbunden" : "FBF NICHT verbunden", Link::channel(),
+           (unsigned long)Link::stats.tx, (unsigned long)Link::stats.rx);
+  tft.setTextColor(bmz.fbfVerbunden() ? Ui::C_GREEN : Ui::C_YELLOW, TFT_BLACK);
+  tft.drawString(buf, 4, 229);
+}
+
+static void zeichneGehaeuse() {
+  tft.fillScreen(C_HAUS);
+  Ui::drawText2("Feuerwehr-Anzeigetableau", SCREEN_W / 2, 10, MC_DATUM, TFT_WHITE, C_HAUS);
+  // LCD-Rahmen
+  tft.fillRoundRect(LCD_RAHMEN.x, LCD_RAHMEN.y, LCD_RAHMEN.w, LCD_RAHMEN.h, 4, 0x2104);
+  // Beschriftung links neben dem Display
+  tft.setTextFont(1);
+  tft.setTextColor(TFT_WHITE, C_HAUS);
+  tft.setTextDatum(MC_DATUM);
+  tft.drawString("erste", 30, LCD_Y + 14);
+  tft.drawString("Meldung", 30, LCD_Y + 24);
+  tft.drawString("letzte", 30, LCD_Y + 2 * ZEILE_H + 14);
+  tft.drawString("Meldung", 30, LCD_Y + 2 * ZEILE_H + 24);
+  tft.drawFastHLine(8, LCD_Y + ZEILE_H * 2 - 2, 44, TFT_WHITE);
+  zeichneLedBeschriftung();
+  tft.setTextFont(1);
+  tft.setTextColor(TFT_WHITE, C_HAUS);
+  tft.setTextDatum(TC_DATUM);
+  tft.drawString("weitere Meldungen", (T_AUF.x + T_AB.x + T_AB.w) / 2, 200);
 }
 
 static void zeichneAlles() {
-  tft.fillScreen(TFT_BLACK);
-  zeichneKopf();
-  zeichneInhalt();
-  zeichneStatus();
+  zeichneGehaeuse();
+  zeichneLcd(true);
+  zeichneLeds();
   zeichneTasten();
+  zeichneAusbilderZeile();
   gezeichnetRev = bmz.revision;
 }
 
-static void zeichneLampentest() {
-  uint32_t rest = bmz.lampentestBis - millis();
-  int phase = 2 - (int)(rest / 1000);  // 0,1,2
-  if (phase == lampenPhase) return;
-  lampenPhase = phase;
-  const uint16_t farben[3] = {TFT_WHITE, Ui::C_RED, Ui::C_YELLOW};
-  zeichneKopf();
-  tft.fillRect(CONTENT.x, CONTENT.y, CONTENT.w, CONTENT.h + STATUSZEILE.h + 1, farben[phase]);
-  Ui::drawCentered(CONTENT, "LAMPENTEST", &FreeSansBold18pt7b, phase == 1 ? TFT_WHITE : TFT_BLACK,
-                   farben[phase]);
-}
-
 // ---------------------------------------------------------------------------
-static void kategorieAnpassen() {
-  // neue Brandmeldung -> zur Erstmeldung springen
-  size_t nf = bmz.feuer.size();
-  if (nf > letzteFeuerAnzahl) {
-    kat = K_FEUER;
-    idx = 0;
+//  Bedienung
+// ---------------------------------------------------------------------------
+static void naechsteEbene() {
+  // nur aktiv, wenn Störungs- oder Abschaltmeldungen anliegen
+  if (bmz.stoerungen.empty() && bmz.abschaltungen.empty()) return;
+  Ebene e = ebene();
+  for (int i = 1; i <= 4; i++) {
+    Ebene k = (Ebene)((e + i) % 4);
+    if (k == E_NORMAL) {
+      if (bmz.feuer.empty()) {  // Normalanzeige nur ohne Brandmeldung
+        gewaehlt = E_NORMAL;
+        break;
+      }
+      continue;
+    }
+    if (anzahl(k)) {
+      gewaehlt = k;
+      break;
+    }
   }
-  letzteFeuerAnzahl = nf;
-
-  // neue Störung (ohne Brand) -> Störungsanzeige
-  size_t ns = bmz.stoerungen.size();
-  if (ns > letzteStoerAnzahl && nf == 0) {
-    kat = K_STOER;
-    idx = ns - 1;
-  }
-  letzteStoerAnzahl = ns;
-
-  // leere Kategorie verlassen
-  if (kat != K_INFO && anzahl(kat) == 0) {
-    idx = 0;
-    if (!bmz.feuer.empty()) kat = K_FEUER;
-    else if (!bmz.stoerungen.empty()) kat = K_STOER;
-    else if (!bmz.abschaltungen.empty()) kat = K_ABSCH;
-    else kat = K_INFO;
-  }
-  if (kat == K_INFO && !bmz.feuer.empty() && millis() - Screen::lastTouchMs() > 30000) {
-    kat = K_FEUER;
-    idx = 0;
-  }
-  // nach 30 s ohne Bedienung zurück zur Erstmeldung
-  if (!bmz.feuer.empty() && (kat != K_FEUER || idx != 0) &&
-      millis() - Screen::lastTouchMs() > 30000) {
-    kat = K_FEUER;
-    idx = 0;
-  }
+  idx = 0;
 }
 
 static void beiBeruehrung(const TouchEvent& ev) {
   if (ev.type == TouchEvent::DOWN) {
     int hit = -1;
-    for (int i = 0; i < 4; i++)
-      if (PILL[i].contains(ev.x, ev.y)) hit = i;
-    if (BTN_PREV.contains(ev.x, ev.y)) hit = 10;
-    if (BTN_NEXT.contains(ev.x, ev.y)) hit = 11;
-    if (BTN_SUMMER.contains(ev.x, ev.y)) hit = 12;
-    if (BTN_TEST.contains(ev.x, ev.y)) hit = 13;
-    if (hit < 0) return;
+    if (T_AUF.contains(ev.x, ev.y)) hit = TK_AUF;
+    if (T_AB.contains(ev.x, ev.y)) hit = TK_AB;
+    if (T_EBENE.contains(ev.x, ev.y)) hit = TK_EBENE;
+    if (T_SUMMER.contains(ev.x, ev.y)) hit = TK_SUMMER;
+    letzteBedienung = millis();
+    if (hit < 0) {
+      zeichneLcd();  // Berührung schaltet die Beleuchtung ein
+      return;
+    }
     Sound::click();
     gedrueckt = hit;
-
-    Kat altKat = kat;
-    int altIdx = idx;
-    size_t n = anzahl(kat);
+    summerTasteLang = false;
+    Ebene e = ebene();
+    size_t n = anzahl(e);
     switch (hit) {
-      case 0: case 1: case 2:
-        if (anzahl((Kat)hit) > 0) {
-          kat = (Kat)hit;
-          idx = 0;
-        }
-        break;
-      case 3:  kat = K_INFO; break;
-      case 10: if (n > 1) idx = (idx + n - 1) % n; break;
-      case 11: if (n > 1) idx = (idx + 1) % n; break;
-      case 12: bmz.summerQuittieren("FAT"); break;
-      case 13: bmz.lampentest(); lampenPhase = -1; break;
+      case TK_AUF: if (n > 2 && idx > 0) idx--; break;
+      case TK_AB:  if (n > 2 && idx < (int)n - 2) idx++; break;
+      case TK_EBENE: naechsteEbene(); break;
+      case TK_SUMMER: bmz.summerQuittieren("FAT"); break;
     }
-    if (kat != altKat || idx != altIdx) {
-      zeichneKopf();
-      zeichneInhalt();
-    }
+    zeichneLcd();
+    zeichneLeds();
     zeichneTasten();
+  } else if (ev.type == TouchEvent::HOLD && gedrueckt == TK_SUMMER) {
+    // >= 5 s halten: Anzeigentest, solange gehalten (mindestens 5 s)
+    if (ev.heldMs >= 5000 && !summerTasteLang) {
+      summerTasteLang = true;
+      testLaeuft = true;
+      bmz.log("Anzeigentest (FAT)");
+    }
+    if (testLaeuft) testBis = millis() + 5000;
+    letzteBedienung = millis();
   } else if (ev.type == TouchEvent::UP && gedrueckt >= 0) {
     gedrueckt = -1;
     zeichneTasten();
   }
 }
 
+static void zustandAnpassen() {
+  // neue Brandmeldung: zurück zur Alarmebene, erste/letzte Meldung
+  size_t nf = bmz.feuer.size();
+  if (nf > letzteFeuerAnzahl) {
+    gewaehlt = E_NORMAL;
+    idx = 0;
+  }
+  letzteFeuerAnzahl = nf;
+  // 30 s ohne Bedienung: Rückschaltung
+  if (millis() - letzteBedienung > 30000 && (gewaehlt != E_NORMAL || idx != 0)) {
+    gewaehlt = E_NORMAL;
+    idx = 0;
+  }
+  if (gewaehlt != E_NORMAL && !anzahl(gewaehlt)) gewaehlt = E_NORMAL;
+}
+
+// Für die Ausbilder-Web-Oberfläche: Spiegel des FAT
+static String lcdZuUtf8(const String& lcd) {
+  String out;
+  for (size_t i = 0; i < lcd.length(); i++) {
+    uint8_t c = lcd[i];
+    switch (c) {
+      case 0x84: out += "ä"; break;
+      case 0x94: out += "ö"; break;
+      case 0x81: out += "ü"; break;
+      case 0x8E: out += "Ä"; break;
+      case 0x99: out += "Ö"; break;
+      case 0x9A: out += "Ü"; break;
+      case 0xE0: out += "ß"; break;
+      case 0x82: out += "é"; break;
+      case 0xF7: out += "°"; break;
+      default:   out += (char)(c < 0x80 ? c : '?');
+    }
+  }
+  return out;
+}
+
+void fatAnzeigeJson(JsonObject o) {
+  String z[4];
+  bool test = anzeigentest();
+  if (!test) lcdMeldungen(z);
+  JsonArray a = o["lcd"].to<JsonArray>();
+  for (int i = 0; i < 4; i++) a.add(test ? String("####################") : lcdZuUtf8(fest(z[i])));
+  o["hell"] = lcdHell();
+  o["test"] = test;
+  Ebene e = ebene();
+  o["ebene"] = (int)e;
+  // LED-Zustände: 0 aus, 1 an, 2 blinkt
+  JsonArray l = o["leds"].to<JsonArray>();
+  l.add(1);
+  for (int i = 0; i < 3; i++) {
+    size_t n = anzahl((Ebene)i);
+    l.add(test ? 1 : (n ? (e == i ? 1 : 2) : 0));
+  }
+  size_t n = anzahl(e);
+  o["auf"] = test || (n > 2 && idx > 0);
+  o["ab"] = test || (n > 2 && idx < (int)n - 2);
+  o["summer"] = !bmz.summerAb && !bmz.feuer.empty();
+}
+
+#ifdef FATBOX_SIM
+int fatEbeneFuerSim() { return ebene(); }
+bool fatAnzeigentestFuerSim() { return anzeigentest(); }
+#endif
+
 static void tonUndLed() {
   Sound::setVolume(bmz.lautstaerke);
   Sound::Pattern p = Sound::OFF;
-  if (bmz.lampentestAktiv()) p = Sound::SUMMER_FEUER;
+  // DIN 14662: intermittierender Summer bei jedem Brandmeldezustand bis zur Quittierung
+  if (anzeigentest()) p = Sound::SUMMER_FEUER;
   else if (bmz.summerStumm) p = Sound::OFF;
   else if (!bmz.summerAb && !bmz.feuer.empty()) p = Sound::SUMMER_FEUER;
-  else if (!bmz.summerAb && !bmz.stoerungen.empty()) p = Sound::SUMMER_STOERUNG;
   Sound::setPattern(p);
   Sound::update();
 
   if (!bmz.feuer.empty()) RgbLed::set(blink, false, false);
-  else if (!bmz.stoerungen.empty()) RgbLed::set(true, true, false);
-  else RgbLed::set(false, blink && !bmz.fbfVerbunden() ? false : true, false);
+  else if (!bmz.stoerungen.empty()) RgbLed::set(blink, blink, false);
+  else RgbLed::set(false, true, false);
 }
 
 // ===========================================================================
@@ -501,50 +629,52 @@ void loop() {
   webLoop();
   funkVerarbeiten();
   bmz.update();
+  beiBeruehrung(Screen::poll());
+
+  if (testLaeuft && now > testBis && gedrueckt != TK_SUMMER) testLaeuft = false;
+
+  bool aenderung = false;
+  if (bmz.revision != gezeichnetRev) {
+    gezeichnetRev = bmz.revision;
+    letztesEreignis = now;
+    aenderung = true;
+  }
+  zustandAnpassen();
+
+  static bool testWar = false;
+  bool test = anzeigentest();
+  if (test != testWar) {
+    testWar = test;
+    aenderung = true;
+  }
 
   if (now - blinkZeit >= 500) {
     blinkZeit = now;
     blink = !blink;
-    if (!bmz.lampentestAktiv()) {
-      if (!bmz.feuer.empty() && !bmz.summerAb) zeichnePill(0);
-    }
+    zeichneLeds();
   }
-
-  beiBeruehrung(Screen::poll());
-
-  if (bmz.lampentestAktiv()) {
-    zeichneLampentest();
+  static uint32_t sekunde = 0;
+  if (now / 1000 != sekunde) {
+    sekunde = now / 1000;
+    lebenszeichen = (lebenszeichen + 1) % 20;  // laufender Unterstrich = Lebenszeichen
+    zeichneLcd();
+    zeichneAusbilderZeile();
+  }
+  if (aenderung) {
+    zeichneLcd();
+    zeichneLeds();
+    zeichneTasten();
   } else {
-    if (lampenPhase >= 0) {
-      lampenPhase = -1;
-      zeichneAlles();
-    }
-    if (bmz.revision != gezeichnetRev) {
-      kategorieAnpassen();
-      zeichneKopf();
-      zeichneInhalt();
-      zeichneStatus();
+    static Ebene eIst = E_NORMAL;
+    static int iIst = 0;
+    if (ebene() != eIst || idx != iIst) {
+      zeichneLcd();
+      zeichneLeds();
       zeichneTasten();
-      gezeichnetRev = bmz.revision;
-    } else {
-      Kat k = kat;
-      int i = idx;
-      kategorieAnpassen();
-      if (k != kat || i != idx) {
-        zeichneKopf();
-        zeichneInhalt();
-        zeichneTasten();
-      }
     }
-    // Uhr im Normalbetrieb / Pill "Betrieb" jede Sekunde bzw. Minute aktualisieren
-    if (now / 1000 != letzteUhr) {
-      letzteUhr = now / 1000;
-      if (kat == K_INFO || anzahl(kat) == 0) {
-        zeichneUhr();
-        zeichneFunk();
-      }
-      if (letzteUhr % 60 == 0 || letzteUhr % 5 == 0) zeichnePill(3);
-    }
+    if (lcdHell() != lcdHellIst) zeichneLcd();
+    eIst = ebene();
+    iIst = idx;
   }
 
   tonUndLed();

@@ -64,6 +64,12 @@ static void tippe(int x, int y) {
   lauf(150);
 }
 
+int fatEbeneFuerSim();
+void fatAnzeigeJson(JsonObject o);
+bool fatAnzeigentestFuerSim();
+static int ebeneSim() { return fatEbeneFuerSim(); }
+static bool anzeigentestSim() { return fatAnzeigentestFuerSim(); }
+
 static void bild(const char* name) {
   std::string p = outDir + "/" + name + ".ppm";
   tft.savePPM(p.c_str());
@@ -74,6 +80,7 @@ static void bild(const char* name) {
 static void zustandAlsJson(const char* name) {
   JsonDocument d;
   bmz.stateJson(d);
+  fatAnzeigeJson(d["fat"].to<JsonObject>());
   std::string js;
   serializeJson(d, js);
   FILE* f = fopen((outDir + "/" + name).c_str(), "w");
@@ -88,9 +95,10 @@ static void zustandAlsJson(const char* name) {
   }
 }
 
+static bool blinkAn() { return tft.pixel(218 + 9, 126) == 0xFE60 || tft.pixel(138 + 9, 126) == 0xFE60; }
 // Wartet, bis die blinkende FEUER-Anzeige gerade leuchtet (für gleichmäßige Screenshots)
 static void warteAufBlinkAn() {
-  for (int i = 0; i < 200 && tft.pixel(40, 6) != 0xF800; i++) lauf(5);
+  for (int i = 0; i < 200 && !blinkAn(); i++) lauf(5);
 }
 
 int main(int argc, char** argv) {
@@ -120,11 +128,11 @@ int main(int argc, char** argv) {
   bmz.setStoerung(12, false, "Sim");
   lauf(100);
 
-  tippe(180, 222);  // Summer ab
+  tippe(276, 166);  // Summer ab / Test
   check(bmz.summerAb, "Summer ab am FAT");
   bild("fat_3_summer_ab");
 
-  tippe(96, 222);  // blättern
+  tippe(106, 166);  // weitere Meldungen (ab)
   bild("fat_4_folgemeldung");
 
   printf("== FBF-Befehle per Funk\n");
@@ -163,17 +171,72 @@ int main(int argc, char** argv) {
   bmz.alarm(7, 3, true, "Sim");
   check(bmz.feuer.empty(), "Auslösung in abgeschalteter Gruppe ohne Meldung");
 
+  printf("== FBF nach DIN 14661\n");
+  bmz.kaltstart();
+  bmz.alarm(5, 1, true, "Sim");
+  check(bmz.ledBits() & Proto::LED_RUECKSTELLEN, "rote LED 'BMZ rückstellen' im Brandmeldezustand");
+  fbfTaste(Proto::CMD_BFS_AB);
+  lauf(50);
+  check(!bmz.bfsAb, "BFS ab im Brandmeldezustand nicht wirksam");
+  fbfTaste(Proto::CMD_AKUSTIK_AB);
+  lauf(50);
+  bmz.melderBeruhigt(5, 0);
+  fbfTaste(Proto::CMD_BMZ_RESET);
+  lauf(50);
+  check(!(bmz.ledBits() & Proto::LED_RUECKSTELLEN), "Rückstellung am FBF: LED sofort aus");
+  check(bmz.akustikAb, "Schalter 'Akustische Signale ab' bleibt nach Rückstellung eingerastet");
+  lauf(12000);
+  check(bmz.feuer.empty(), "beruhigter Melder löst nicht erneut aus");
+  fbfTaste(Proto::CMD_BFS_AB);
+  lauf(50);
+  check(bmz.bfsAb, "BFS ab außerhalb des Brandmeldezustands wirksam");
+  bmz.kaltstart();
+  bmz.alarm(4, 3, false, "Sim");
+  bmz.rueckstellen("Betreiber an der BMZ");
+  check(bmz.feuer.empty() && (bmz.ledBits() & Proto::LED_RUECKSTELLEN), "Rückstellung an der BMZ: LED leuchtet nach");
+  lauf(16UL * 60UL * 1000UL);
+  check(!(bmz.ledBits() & Proto::LED_RUECKSTELLEN), "nach 15 min erloschen");
+  fbfTaste(Proto::CMD_UE_AB);
+  lauf(50);
+  fbfTaste(Proto::CMD_UE_PRUEFEN);
+  lauf(50);
+  check(!bmz.ueAusgeloest, "ÜE prüfen nur ohne 'ÜE ab' möglich");
+  bmz.kaltstart();
+
+  printf("== Szenarien der Standardkonfiguration\n");
+  for (size_t i = 0; i < bmz.szenarien.size(); i++) {
+    bmz.startSzenario(i);
+    lauf(400UL * 1000UL);
+    bool ok = bmz.szenarioIndex() == -1;
+    for (auto& l : bmz.protokoll())
+      if (strstr(l.text.c_str(), "unbekannt")) ok = false;
+    std::string t = "Szenario läuft fehlerfrei durch: " + std::string(bmz.szenarien[i].name.c_str());
+    check(ok, t.c_str());
+  }
+  bmz.kaltstart();
+
   printf("== Störungen\n");
   bmz.setSystemStoerung("Netzausfall – Notstrombetrieb", true, "Sim");
   bmz.setStoerung(12, true, "Sim");
   lauf(500);
   check(bmz.stoerungen.size() == 2, "zwei Störungen");
+  check(ebeneSim() == 3, "Störungen nur als blinkende LED, Display bleibt in Normalanzeige");
+  tippe(196, 166);  // Anzeigeebene
+  check(ebeneSim() == 1, "Taste Anzeigeebene zeigt Störungsebene");
   bild("fat_5_stoerung");
+  lauf(31000);
+  check(ebeneSim() == 3, "nach 30 s zurück zur Normalanzeige");
 
-  bmz.lampentest();
-  lauf(200);
-  bild("fat_6_lampentest");
-  lauf(3500);
+  // Summer ab / Test 6 s halten -> Anzeigentest
+  g_simTouchX = 276;
+  g_simTouchY = 166;
+  g_simTouch = true;
+  lauf(6000);
+  check(anzeigentestSim(), "Summer ab / Test >= 5 s: Anzeigentest");
+  bild("fat_6_anzeigentest");
+  g_simTouch = false;
+  lauf(5500);
+  check(!anzeigentestSim(), "Anzeigentest beendet");
 
   printf("== Verbindung zum FBF\n");
   fbfOnline = false;
