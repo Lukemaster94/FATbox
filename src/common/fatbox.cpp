@@ -8,6 +8,10 @@
 #include <esp_now.h>
 #include <esp_wifi.h>
 #include <esp_system.h>
+#if __has_include(<esp_core_dump.h>)
+#include <esp_core_dump.h>
+#define FATBOX_COREDUMP 1
+#endif
 
 // ===========================================================================
 //  Protokoll
@@ -301,6 +305,50 @@ void calibrate() {
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
 }
 
+// Nach einem Absturz: gespeicherten Core-Dump auswerten und Adressen anzeigen,
+// damit der Fehler ohne PC eingegrenzt werden kann (Foto vom Bildschirm genügt).
+static void zeigeAbsturz() {
+#ifdef FATBOX_COREDUMP
+  if (esp_core_dump_image_check() != ESP_OK) return;
+  static esp_core_dump_summary_t sum;
+  if (esp_core_dump_get_summary(&sum) != ESP_OK) {
+    esp_core_dump_image_erase();
+    return;
+  }
+  tft.fillScreen(TFT_BLACK);
+  tft.setTextDatum(TL_DATUM);
+  tft.setTextFont(2);
+  tft.setTextColor(TFT_YELLOW, TFT_BLACK);
+  tft.drawString("ABSTURZ-BERICHT  (bitte fotografieren)", 6, 4);
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  char z[64];
+  snprintf(z, sizeof z, "v%s  Task: %s", FATBOX_VERSION, sum.exc_task);
+  tft.drawString(z, 6, 26);
+  snprintf(z, sizeof z, "PC %08lX  Cause %lu  Addr %08lX", (unsigned long)sum.exc_pc,
+           (unsigned long)sum.ex_info.exc_cause, (unsigned long)sum.ex_info.exc_vaddr);
+  tft.drawString(z, 6, 44);
+  snprintf(z, sizeof z, "ELF %.16s", (const char*)sum.app_elf_sha256);
+  tft.drawString(z, 6, 62);
+  tft.drawString("Backtrace:", 6, 84);
+  Serial.printf("[crash] Task %s PC 0x%08lX cause %lu vaddr 0x%08lX elf %s\n[crash] Backtrace:",
+                sum.exc_task, (unsigned long)sum.exc_pc, (unsigned long)sum.ex_info.exc_cause,
+                (unsigned long)sum.ex_info.exc_vaddr, (const char*)sum.app_elf_sha256);
+  uint32_t n = sum.exc_bt_info.depth > 16 ? 16 : sum.exc_bt_info.depth;
+  for (uint32_t i = 0; i < n; i++) {
+    snprintf(z, sizeof z, "%08lX", (unsigned long)sum.exc_bt_info.bt[i]);
+    tft.drawString(z, 6 + (i % 4) * 78, 102 + (i / 4) * 18);
+    Serial.printf(" 0x%08lX", (unsigned long)sum.exc_bt_info.bt[i]);
+  }
+  Serial.println();
+  tft.setTextColor(Ui::C_DIM, TFT_BLACK);
+  tft.drawString("Beruehren = weiter", 6, SCREEN_H - 20);
+  esp_core_dump_image_erase();
+  uint32_t t0 = millis();
+  while (millis() - t0 < 60000 && !ts.touched()) delay(20);
+  while (ts.touched()) delay(20);
+#endif
+}
+
 void begin(const char* title, const char* subtitle) {
   tft.init();
   tft.setRotation(1);
@@ -317,6 +365,8 @@ void begin(const char* title, const char* subtitle) {
   ts.setRotation(1);
   loadCalibration();
   pinMode(PIN_BOOT, INPUT_PULLUP);
+
+  zeigeAbsturz();
 
   // Startbild
   tft.fillScreen(Ui::C_FBF_RED);
