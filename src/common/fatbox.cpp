@@ -144,7 +144,7 @@ static int16_t calX0 = 200, calX1 = 3700, calY0 = 240, calY1 = 3800;
 static constexpr uint8_t BL_CHANNEL = 4;   // eigener LEDC-Timer (Ton nutzt Kanal 0)
 
 static bool     isDown = false;
-static uint8_t  upCount = 0;
+static constexpr uint32_t TOUCH_LOSLASSEN_MS = 120;
 static uint32_t downSince = 0, lastPoll = 0, lastTouch = 0;
 static int16_t  lastX = 0, lastY = 0;
 
@@ -170,6 +170,22 @@ static constexpr bool INV_BASIS = false;
 static bool invFlip = false;
 
 static void applyInversion() { tft.invertDisplay(INV_BASIS ^ invFlip); }
+
+// Blasse Farben (rot wirkt rosa, grau wirkt hellblau): Viele CYDs mit ILI9341 zeigen nach der
+// Initialisierung eine flache Gammakurve. Gammakurve erneut auswählen (erst 2, dann 1) stellt
+// den vollen Kontrast her. Abschaltbar mit -DFATBOX_GAMMA_FIX=0.
+#ifndef FATBOX_GAMMA_FIX
+#define FATBOX_GAMMA_FIX 1
+#endif
+static void applyGamma() {
+#if FATBOX_GAMMA_FIX && (defined(ILI9341_DRIVER) || defined(ILI9341_2_DRIVER))
+  tft.writecommand(0x26);  // ILI9341 GAMSET
+  tft.writedata(2);
+  delay(120);
+  tft.writecommand(0x26);
+  tft.writedata(1);
+#endif
+}
 
 static void loadInversion() {
   Preferences p;
@@ -352,6 +368,7 @@ static void zeigeAbsturz() {
 void begin(const char* title, const char* subtitle) {
   tft.init();
   tft.setRotation(1);
+  applyGamma();
   loadInversion();
   applyInversion();
   tft.fillScreen(TFT_BLACK);
@@ -424,12 +441,16 @@ TouchEvent poll() {
   if (now - lastPoll < 15) return ev;
   lastPoll = now;
 
+  bool kontakt = false;
   if (ts.touched()) {
     TS_Point p = ts.getPoint();
-    if (p.z < 300) return ev;
-    mapPoint(p, lastX, lastY);
+    if (p.z >= 300) {
+      kontakt = true;
+      mapPoint(p, lastX, lastY);
+    }
+  }
+  if (kontakt) {
     lastTouch = now;
-    upCount = 0;
     if (!isDown) {
       isDown = true;
       downSince = now;
@@ -437,12 +458,12 @@ TouchEvent poll() {
     } else {
       ev.type = TouchEvent::HOLD;
     }
-  } else if (isDown) {
-    // Loslassen entprellen
-    if (++upCount >= 3) {
-      isDown = false;
-      ev.type = TouchEvent::UP;
-    }
+  } else if (isDown && now - lastTouch >= TOUCH_LOSLASSEN_MS) {
+    // Loslassen entprellen: der resistive Touch verliert beim Drücken oft kurz den
+    // Kontakt. Erst nach TOUCH_LOSLASSEN_MS ohne Kontakt gilt die Taste als losgelassen,
+    // sonst flackert sie und ein Druck wird doppelt gezählt.
+    isDown = false;
+    ev.type = TouchEvent::UP;
   }
   ev.x = lastX;
   ev.y = lastY;

@@ -382,20 +382,38 @@ static void pfeilTaste(const Rect& r, bool auf, bool ledAn, bool pressed) {
   tft.fillRoundRect(cx - 9, r.y + 6, 18, 6, 2, ledAn ? Ui::C_YELLOW : Ui::C_YEL_DARK);
 }
 
-static void zeichneTasten() {
+// Zeichnet eine einzelne Taste (beim Drücken/Loslassen nur diese, sonst flackert die Anzeige)
+static void zeichneTaste(int k) {
   Ebene e = ebene();
   size_t n = anzahl(e);
   bool test = anzeigentest();
-  bool hoch = test || (n > 2 && idx > 0);
-  bool runter = test || (n > 2 && idx < (int)n - 2);
-  pfeilTaste(T_AUF, true, hoch, gedrueckt == TK_AUF);
-  pfeilTaste(T_AB, false, runter, gedrueckt == TK_AB);
-  taste(T_EBENE, gedrueckt == TK_EBENE);
-  uint16_t bgE = gedrueckt == TK_EBENE ? C_TASTE_PR : C_TASTE;
-  Ui::drawCentered(T_EBENE, "Anzeige-\nebene", nullptr, TFT_BLACK, bgE);
-  taste(T_SUMMER, gedrueckt == TK_SUMMER);
-  uint16_t bgS = gedrueckt == TK_SUMMER ? C_TASTE_PR : C_TASTE;
-  Ui::drawCentered(T_SUMMER, "Summer ab\nTest", nullptr, TFT_BLACK, bgS);
+  switch (k) {
+    case TK_AUF:
+      pfeilTaste(T_AUF, true, test || (n > 2 && idx > 0), gedrueckt == TK_AUF);
+      break;
+    case TK_AB:
+      pfeilTaste(T_AB, false, test || (n > 2 && idx < (int)n - 2), gedrueckt == TK_AB);
+      break;
+    case TK_EBENE: {
+      taste(T_EBENE, gedrueckt == TK_EBENE);
+      uint16_t bg = gedrueckt == TK_EBENE ? C_TASTE_PR : C_TASTE;
+      Ui::drawCentered(T_EBENE, "Anzeige-\nebene", nullptr, TFT_BLACK, bg);
+      break;
+    }
+    case TK_SUMMER: {
+      taste(T_SUMMER, gedrueckt == TK_SUMMER);
+      uint16_t bg = gedrueckt == TK_SUMMER ? C_TASTE_PR : C_TASTE;
+      Ui::drawCentered(T_SUMMER, "Summer ab\nTest", nullptr, TFT_BLACK, bg);
+      break;
+    }
+  }
+}
+
+static void zeichneTasten() {
+  zeichneTaste(TK_AUF);
+  zeichneTaste(TK_AB);
+  zeichneTaste(TK_EBENE);
+  zeichneTaste(TK_SUMMER);
 }
 
 // Ausbilder-Zeile ganz unten (nicht Teil eines echten FAT)
@@ -490,9 +508,9 @@ static void beiBeruehrung(const TouchEvent& ev) {
       case TK_EBENE: naechsteEbene(); break;
       case TK_SUMMER: bmz.summerQuittieren("FAT"); break;
     }
-    zeichneLcd();
-    zeichneLeds();
-    zeichneTasten();
+    // Nur die gedrückte Taste neu zeichnen. Ändert sich dadurch die Anzeige (Blättern,
+    // Ebene, Summer), zeichnet loop() Display, LEDs und Tasten einmal komplett neu.
+    zeichneTaste(hit);
   } else if (ev.type == TouchEvent::HOLD && gedrueckt == TK_SUMMER) {
     // >= 5 s halten: Anzeigentest, solange gehalten (mindestens 5 s)
     if (ev.heldMs >= 5000 && !summerTasteLang) {
@@ -503,8 +521,9 @@ static void beiBeruehrung(const TouchEvent& ev) {
     if (testLaeuft) testBis = millis() + 5000;
     letzteBedienung = millis();
   } else if (ev.type == TouchEvent::UP && gedrueckt >= 0) {
+    int k = gedrueckt;
     gedrueckt = -1;
-    zeichneTasten();
+    zeichneTaste(k);
   }
 }
 
