@@ -106,17 +106,17 @@ Serielle Ausgabe (Ereignisprotokoll in Echtzeit): `pio device monitor -e fat`
 
 ## Konfiguration
 
-Mitgeliefert ist ein fiktives Übungsobjekt („Gesamtschule Am Stadtpark“) mit 12 Meldergruppen und 12 Szenarien, u. a.:
+Mitgeliefert ist ein reales Objekt: die **Schule am Lindenhof** mit 50 Brand-Meldergruppen und 167 Meldern. Gruppen- und Meldertexte stammen aus der Anlagenprogrammierung der BMZ, auf 20 Zeichen gekürzt; Laufkarte = MG-Nummer. Die 12 Szenarien spielen in diesem Objekt:
 
 | Szenario | Lernziel |
 |----------|----------|
-| Küchenbrand Mensa / Brandausbreitung Chemie | erste/letzte Meldung lesen, *weitere Meldungen* blättern, Ausbreitung erkennen |
-| Täuschungsalarm Kopierraum | Erkundung, Rückstellung am FBF |
-| Handfeuermelder Treppenhaus / Schwelbrand Heizungsraum | Rückstellung gelingt erst, wenn der Melder zurückgesetzt bzw. der Raum belüftet ist |
+| Küchenbrand Küche/Forschung / Brandausbreitung Werkraum | erste/letzte Meldung lesen, *weitere Meldungen* blättern, Ausbreitung erkennen |
+| Täuschungsalarm Sekretariat | Erkundung, Rückstellung am FBF |
+| Handfeuermelder Eingang / Schwelbrand Technik 1.3 | Rückstellung gelingt erst, wenn der Melder zurückgesetzt bzw. der Raum belüftet ist |
 | Betreiber hat schon zurückgestellt | FAT leer, aber rote LED *BMZ rückstellen* am FBF leuchtet nach – trotzdem erkunden |
 | ÜE ab wegen Bauarbeiten | gelbe LED *ÜE ab*: keine Weiterleitung an die Leitstelle |
 | Revision / Störung und Brand / Netzausfall | Störungen und Abschaltungen über *Anzeigeebene* abrufen |
-| Sprinkler Tiefgarage | *Löschanlage ausgelöst* |
+| Brand im BMZ-Raum | Zentrale selbst betroffen (das Objekt hat keine Löschanlage) |
  Eigene Objekte werden in der Web-Oberfläche unter **Konfig** eingetragen:
 
 ```json

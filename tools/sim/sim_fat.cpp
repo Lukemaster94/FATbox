@@ -108,11 +108,11 @@ int main(int argc, char** argv) {
   printf("== FAT: Start\n");
   setup();
   lauf(1500);
-  check(bmz.gruppen.size() == 12, "Standardkonfiguration geladen (12 Meldergruppen)");
+  check(bmz.gruppen.size() == 50, "Standardkonfiguration geladen (50 Meldergruppen)");
   check(bmz.fbfVerbunden(), "FBF-Lebenszeichen erkannt");
   bild("fat_1_normal");
 
-  printf("== Szenario 'Küchenbrand Mensa'\n");
+  printf("== Szenario 'Küchenbrand Küche/Forschung'\n");
   bmz.startSzenario(0);
   lauf(1000);
   check(bmz.feuer.size() == 1, "Erstmeldung nach Szenariostart");
@@ -155,7 +155,7 @@ int main(int argc, char** argv) {
   printf("== Täuschungsalarm (rückstellbar)\n");
   bmz.startSzenario(1);
   lauf(500);
-  check(bmz.feuer.size() == 1, "Meldung Kopierraum");
+  check(bmz.feuer.size() == 1, "Meldung Sekretariat");
   bmz.rueckstellen("Sim");
   lauf(15000);
   check(bmz.feuer.empty(), "bleibt nach Rückstellung ruhig");
