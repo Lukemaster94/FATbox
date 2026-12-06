@@ -6,6 +6,7 @@
 #define WIFI_AP 2
 #define WIFI_AP_STA 3
 #define WIFI_POWER_13dBm 52
+#define WIFI_POWER_19_5dBm 78
 
 struct IPAddress {
   String toString() const { return "192.168.4.1"; }
@@ -16,6 +17,8 @@ struct SimWiFi {
   void disconnect() {}
   void setSleep(bool) {}
   void setTxPower(int) {}
+  void persistent(bool) {}
+  void setAutoReconnect(bool) {}
   bool softAP(const char*, const char* = nullptr, int = 1) { return true; }
   IPAddress softAPIP() const { return {}; }
   void macAddress(uint8_t* m) const {

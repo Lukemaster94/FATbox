@@ -7,6 +7,9 @@
 #include <XPT2046_Touchscreen.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
+#ifndef FATBOX_SIM
+#include <esp_timer.h>
+#endif
 #include <esp_system.h>
 #if __has_include(<esp_core_dump.h>)
 #include <esp_core_dump.h>
@@ -85,8 +88,10 @@ bool begin(bool zentrale) {
     setChannel(FATBOX_CHANNEL);
   }
   WiFi.setSleep(false);
-  // Weniger Sendeleistung = kleinere Stromspitze (verhindert Brownout am USB-Port).
-  WiFi.setTxPower(WIFI_POWER_13dBm);
+  esp_wifi_set_ps(WIFI_PS_NONE);
+  // Volle Sendeleistung für eine stabile Funkverbindung. Falls ein CYD an einem schwachen
+  // USB-Port neu startet (Brownout), mit -DFATBOX_TX_POWER=WIFI_POWER_13dBm bauen.
+  WiFi.setTxPower(FATBOX_TX_POWER);
 
   rxQueue = xQueueCreate(16, sizeof(RxItem));
   if (esp_now_init() != ESP_OK) {
@@ -479,19 +484,26 @@ TouchEvent poll() {
 namespace Sound {
 
 static constexpr uint8_t CH = 0;
-static Pattern  pattern = OFF;
-static uint8_t  volume = 60;
-static uint32_t patternStart = 0;
-static uint32_t clickUntil = 0;
-static uint16_t currentFreq = 0;
+// Wird vom Ton-Timer (eigener Task) und von loop() benutzt
+static volatile Pattern  pattern = OFF;
+static volatile uint8_t  volume = 60;
+static volatile uint32_t patternStart = 0;
+static volatile uint32_t clickUntil = 0;
+static volatile bool     neuAusgeben = false;
+static uint16_t currentFreq = 0;   // nur im Ton-Takt benutzt
 
 static uint32_t duty() {
   // quadratisch, damit niedrige Lautstärken feiner einstellbar sind (10-Bit, max 50 %)
-  uint32_t d = (uint32_t)volume * volume * 512 / 10000;
+  uint32_t v = volume;
+  uint32_t d = v * v * 512 / 10000;
   return d < 2 ? 2 : d;
 }
 
 static void output(uint16_t freq) {
+  if (neuAusgeben) {
+    neuAusgeben = false;
+    currentFreq = 0xFFFF;
+  }
   if (freq == currentFreq) return;
   currentFreq = freq;
   if (freq == 0) {
@@ -502,33 +514,13 @@ static void output(uint16_t freq) {
   ledcWrite(CH, duty());
 }
 
-void begin() {
-  ledcSetup(CH, 2000, 10);
-  ledcAttachPin(PIN_SPEAKER, CH);
-  ledcWrite(CH, 0);
-}
-
-void setPattern(Pattern p) {
-  if (p == pattern) return;
-  pattern = p;
-  patternStart = millis();
-}
-
-void setVolume(uint8_t percent) {
-  percent = min<uint8_t>(percent, 100);
-  if (percent == volume) return;
-  volume = percent;
-  currentFreq = 0xFFFF;  // Neuausgabe erzwingen
-}
-
-void click() { clickUntil = millis() + 25; }
-
-void update() {
+// Ein Ton-Takt: berechnet die aktuelle Frequenz aus Muster und Zeit und gibt sie aus.
+static void takt() {
   uint32_t now = millis();
   uint32_t t = now - patternStart;
   uint16_t f = 0;
 
-  if (now < clickUntil) {
+  if ((int32_t)(clickUntil - now) > 0) {
     f = 3200;
   } else {
     switch (pattern) {
@@ -546,6 +538,48 @@ void update() {
   }
   if (volume == 0) f = 0;
   output(f);
+}
+
+#ifndef FATBOX_SIM
+// Eigener Timer (alle 5 ms), damit der Ton-Rhythmus nicht davon abhängt, wie lange
+// loop() gerade mit Zeichnen, Web-Anfragen oder Funk beschäftigt ist.
+static esp_timer_handle_t tonTimer = nullptr;
+static void tonTimerCb(void*) { takt(); }
+#endif
+
+void begin() {
+  ledcSetup(CH, 2000, 10);
+  ledcAttachPin(PIN_SPEAKER, CH);
+  ledcWrite(CH, 0);
+#ifndef FATBOX_SIM
+  esp_timer_create_args_t a = {};
+  a.callback = tonTimerCb;
+  a.name = "ton";
+  if (esp_timer_create(&a, &tonTimer) == ESP_OK) esp_timer_start_periodic(tonTimer, 5000);
+  else Serial.println(F("[ton] Timer konnte nicht angelegt werden - Ton über loop()"));
+#endif
+}
+
+void setPattern(Pattern p) {
+  if (p == pattern) return;
+  patternStart = millis();
+  pattern = p;
+}
+
+void setVolume(uint8_t percent) {
+  percent = min<uint8_t>(percent, 100);
+  if (percent == volume) return;
+  volume = percent;
+  neuAusgeben = true;  // Neuausgabe mit neuer Lautstärke erzwingen
+}
+
+void click() { clickUntil = millis() + 25; }
+
+void update() {
+#ifndef FATBOX_SIM
+  if (tonTimer) return;  // läuft im eigenen Timer
+#endif
+  takt();
 }
 
 }  // namespace Sound

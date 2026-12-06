@@ -86,14 +86,11 @@ static void funkVerarbeiten() {
 
   uint32_t now = millis();
 
-  // Ohne Verbindung alle Kanäle nach der Zentrale absuchen
-  // Nach einer bestehenden Verbindung erst länger auf dem bekannten Kanal bleiben,
-  // sonst führen kurze Funklücken zu langer Suche auf anderen Kanälen.
-  uint32_t suchVerzug = zustandDa ? 8000 : 1500;
-  if (!verbunden() && now - letzterKanalwechsel > 400 && now - letzterZustand > suchVerzug) {
+  // Fester Funkkanal (FATBOX_CHANNEL, Standard 6): keine Kanalsuche mehr. Die Suche hat
+  // bei kurzen Funklücken das FBF auf andere Kanäle geschickt und die Verbindung verlängert.
+  if (!verbunden() && now - letzterKanalwechsel > 1000) {
     letzterKanalwechsel = now;
-    uint8_t ch = Link::channel() % 13 + 1;
-    Link::setChannel(ch);
+    if (Link::channel() != FATBOX_CHANNEL) Link::setChannel(FATBOX_CHANNEL);
     sendeHallo();
   }
   if (now - letzteDiagnose > 5000) {
@@ -176,7 +173,7 @@ static void zeichneTitel() {
     Ui::drawText2("in Betrieb", SCREEN_W - 108, 12, ML_DATUM, TFT_WHITE, C_GEHAEUSE);
   } else {
     char buf[24];
-    snprintf(buf, sizeof(buf), "Suche BMZ K%u", Link::channel());
+    snprintf(buf, sizeof(buf), "Warte auf BMZ K%u", Link::channel());
     Ui::drawLed(SCREEN_W - 120, 12, 6, Ui::C_GREEN, Ui::C_GRN_DARK, blink);
     Ui::drawText2(buf, SCREEN_W - 108, 12, ML_DATUM, Ui::C_YELLOW, C_GEHAEUSE);
   }

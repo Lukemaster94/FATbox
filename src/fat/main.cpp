@@ -23,6 +23,7 @@ static bool     cmdEmpfangen = false;
 static uint32_t lastStateSent = 0;
 static uint32_t lastSentRev = 0;
 static bool     fbfWarVerbunden = false;
+static uint32_t gezeichnetRev = 0;   // zuletzt auf dem FAT gezeichnete Revision
 
 static void sendeZustand() {
   StatePkt p = {};
@@ -70,7 +71,12 @@ static void funkVerarbeiten() {
   if (verbunden != fbfWarVerbunden) {
     fbfWarVerbunden = verbunden;
     bmz.log(verbunden ? "FBF verbunden" : "Verbindung zum FBF verloren");
+    // Web-Oberfläche aktualisieren. Das FAT selbst zeigt den Funkstatus nur in der
+    // Ausbilderzeile (wird jede Sekunde gezeichnet): kein Neuzeichnen und kein
+    // Einschalten der LCD-Beleuchtung bei jedem Verbindungswechsel.
+    bool fatAktuell = gezeichnetRev == bmz.revision;
     bmz.revision++;
+    if (fatAktuell) gezeichnetRev = bmz.revision;
   }
 
   if (bmz.revision != lastSentRev || millis() - lastStateSent > 250) sendeZustand();
@@ -131,7 +137,6 @@ static Ebene    gewaehlt = E_NORMAL;   // per Taste gewählte Ebene (E_NORMAL = 
 static int      idx = 0;               // oben angezeigte Meldung
 static uint32_t letzteBedienung = 0;
 static uint32_t letztesEreignis = 0;
-static uint32_t gezeichnetRev = 0;
 static size_t   letzteFeuerAnzahl = 0;
 static bool     blink = false;
 static uint32_t blinkZeit = 0;
@@ -383,16 +388,28 @@ static void pfeilTaste(const Rect& r, bool auf, bool ledAn, bool pressed) {
 }
 
 // Zeichnet eine einzelne Taste (beim Drücken/Loslassen nur diese, sonst flackert die Anzeige)
-static void zeichneTaste(int k) {
+// Zuletzt gezeichneter Zustand je Taste (gedrückt, LED). Unveränderte Tasten werden nicht
+// neu gezeichnet, sonst blitzen sie bei jeder Zustandsänderung der Anlage kurz auf.
+static int8_t tasteGezDruck[4] = {-1, -1, -1, -1};
+static int8_t tasteGezLed[4] = {-1, -1, -1, -1};
+
+static void zeichneTaste(int k, bool erzwingen = false) {
   Ebene e = ebene();
   size_t n = anzahl(e);
   bool test = anzeigentest();
+  bool druck = gedrueckt == k;
+  bool led = false;
+  if (k == TK_AUF) led = test || (n > 2 && idx > 0);
+  if (k == TK_AB) led = test || (n > 2 && idx < (int)n - 2);
+  if (!erzwingen && tasteGezDruck[k] == druck && tasteGezLed[k] == led) return;
+  tasteGezDruck[k] = druck;
+  tasteGezLed[k] = led;
   switch (k) {
     case TK_AUF:
-      pfeilTaste(T_AUF, true, test || (n > 2 && idx > 0), gedrueckt == TK_AUF);
+      pfeilTaste(T_AUF, true, led, druck);
       break;
     case TK_AB:
-      pfeilTaste(T_AB, false, test || (n > 2 && idx < (int)n - 2), gedrueckt == TK_AB);
+      pfeilTaste(T_AB, false, led, druck);
       break;
     case TK_EBENE: {
       taste(T_EBENE, gedrueckt == TK_EBENE);
@@ -409,11 +426,11 @@ static void zeichneTaste(int k) {
   }
 }
 
-static void zeichneTasten() {
-  zeichneTaste(TK_AUF);
-  zeichneTaste(TK_AB);
-  zeichneTaste(TK_EBENE);
-  zeichneTaste(TK_SUMMER);
+static void zeichneTasten(bool erzwingen = false) {
+  zeichneTaste(TK_AUF, erzwingen);
+  zeichneTaste(TK_AB, erzwingen);
+  zeichneTaste(TK_EBENE, erzwingen);
+  zeichneTaste(TK_SUMMER, erzwingen);
 }
 
 // Ausbilder-Zeile ganz unten (nicht Teil eines echten FAT)
@@ -456,7 +473,7 @@ static void zeichneAlles() {
   zeichneGehaeuse();
   zeichneLcd(true);
   zeichneLeds();
-  zeichneTasten();
+  zeichneTasten(true);
   zeichneAusbilderZeile();
   gezeichnetRev = bmz.revision;
 }
@@ -628,11 +645,12 @@ void setup() {
     snprintf(buf, sizeof(buf), "FATbox-%02X%02X", mac[4], mac[5]);
     apSsid = buf;
   }
+  WiFi.persistent(false);             // keine gespeicherten STA-Zugangsdaten (sonst Kanalsuche)
   WiFi.mode(WIFI_AP_STA);
-  WiFi.setTxPower(WIFI_POWER_13dBm);  // schon vor dem AP-Start drosseln
+  WiFi.setAutoReconnect(false);
   const char* pass = bmz.wlanPass.length() >= 8 ? bmz.wlanPass.c_str() : nullptr;
   WiFi.softAP(apSsid.c_str(), pass, FATBOX_CHANNEL);
-  WiFi.setTxPower(WIFI_POWER_13dBm);  // kleinere Stromspitze, reicht fuer einen Raum
+  WiFi.setTxPower(FATBOX_TX_POWER);
   delay(100);
   bmz.log("WLAN " + apSsid + " aktiv, http://" + WiFi.softAPIP().toString());
 

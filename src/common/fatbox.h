@@ -33,6 +33,9 @@
 #ifndef FATBOX_CHANNEL
 #define FATBOX_CHANNEL  6
 #endif
+#ifndef FATBOX_TX_POWER
+#define FATBOX_TX_POWER WIFI_POWER_19_5dBm   // Sendeleistung FAT und FBF (Maximum)
+#endif
 #ifndef FATBOX_NET_ID
 #define FATBOX_NET_ID   1
 #endif
@@ -190,7 +193,7 @@ void begin();
 void setPattern(Pattern p);
 void setVolume(uint8_t percent);
 void click();       // kurzer Tastenton
-void update();      // in loop() aufrufen
+void update();      // in loop() aufrufen (Ton läuft im eigenen 5-ms-Timer, update() ist Rückfall)
 
 }  // namespace Sound
 

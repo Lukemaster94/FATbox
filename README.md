@@ -55,7 +55,7 @@ Serielle Ausgabe (Ereignisprotokoll in Echtzeit): `pio device monitor -e fat`
 
 ## Inbetriebnahme
 
-1. Beide Geräte einschalten. Das FBF zeigt oben rechts die grüne LED *in Betrieb*, sobald es die Zentrale gefunden hat. Vorher steht dort *Suche BMZ K…*.
+1. Beide Geräte einschalten. Das FBF zeigt oben rechts die grüne LED *in Betrieb*, sobald es die Zentrale empfängt. Vorher steht dort *Warte auf BMZ K…*. Der Funkkanal ist fest (Standard 6), beide Geräte senden mit voller Leistung (19,5 dBm).
 2. Mit dem Handy ins WLAN **`FATbox-XXXX`** (Passwort **`feuerwehr112`**) gehen. Die Ausbilder-Seite öffnet sich meist automatisch, sonst **http://192.168.4.1** bzw. **http://fatbox.local** aufrufen.
 3. Beim Öffnen übernimmt die FATbox die Uhrzeit vom Handy. Ohne Handy laufen die Uhren ab 00:00:00 ab dem Einschalten.
 
@@ -163,6 +163,8 @@ Jedes Paar braucht eine eigene Netz-ID (und am besten einen eigenen Kanal). In `
     -DFATBOX_NET_ID=2
     -DFATBOX_CHANNEL=11
 ```
+
+Ist Kanal 6 durch andere WLANs stark belegt, hilft ebenfalls ein anderer Kanal (1 oder 11) – wieder bei **beiden** Umgebungen. Startet ein CYD an einem schwachen USB-Port neu (Brownout), die Sendeleistung senken: `-DFATBOX_TX_POWER=WIFI_POWER_13dBm`.
 
 ## Simulator am PC
 
