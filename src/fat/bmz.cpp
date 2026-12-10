@@ -922,6 +922,7 @@ void Bmz::stateJson(JsonDocument& doc, uint32_t logAb) const {
   doc["configRev"] = configRev;
   doc["zeit"] = zeitText(millis());
   doc["uhrGesetzt"] = uhrzeitGesetzt();
+  doc["version"] = FATBOX_VERSION;
   doc["objekt"] = objekt;
   doc["ueAb"] = ueAb;
   doc["ueAusgeloest"] = ueAusgeloest;

@@ -71,7 +71,7 @@ code{background:#000;padding:1px 4px;border-radius:4px}
 .fk:active{background:#888}
 .lr{display:flex;gap:8px;align-items:center;margin:4px 0;font-size:14px}
 </style></head><body>
-<header><h1 id="obj">FATbox</h1><span class="chip" id="clock">--:--:--</span><span class="chip" id="fbf"><i></i>FBF</span></header>
+<header><h1 id="obj">FATbox</h1><span class="chip" id="clock">--:--:--</span><span class="chip" id="ver" style="font-size:11px;opacity:.7"></span><span class="chip" id="fbf"><i></i>FBF</span></header>
 <div class="lamps" id="lamps"></div>
 <nav>
 <button data-t="live" class="act">Live</button><button data-t="melder">Melder</button><button data-t="szen">Szenarien</button><button data-t="bed">Bedienung</button><button data-t="log">Protokoll</button><button data-t="cfg">Konfig</button>
@@ -228,7 +228,7 @@ function msg(x,t,c){return `<div class="msg ${c}"><span class="z">${x.zeit}</spa
 
 function render(){
   if(!S)return;
-  $('obj').textContent=S.objekt;document.title='FATbox – '+S.objekt;
+  $('obj').textContent=S.objekt;document.title='FATbox – '+S.objekt;$('obj').title='FATbox v'+S.version;$('ver').textContent='v'+S.version;
   $('clock').textContent=S.zeit;$('clock').className='chip';
   const f=$('fbf');f.className='chip '+(S.fbfVerbunden?'g':'b');
   f.innerHTML='<i></i>FBF '+(S.fbfVerbunden?(S.schluessel?(S.fbfAufgeschlossen?'aufgeschlossen':'verschlossen'):'verbunden'):'offline');
