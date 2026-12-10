@@ -216,3 +216,10 @@ docs/img/             Screenshots
 - Die Web-API ist geteilt: `/api/state` (klein, mit Log-Delta) und `/api/stamm` (Gruppen/Szenarien).
 - **Protokollversion 2:** nach dem Update **beide** Geräte (fat und fbf) neu flashen.
 - Hinweis: Das Projekt ist auf `espressif32@6.9.0` (Arduino 2.0.x) festgenagelt. Bei einem Wechsel auf 3.x ändern sich u. a. `ledcSetup`/`ledcAttachPin` (→ `ledcAttach`) und die Signatur des ESP-NOW-Empfangs-Callbacks (`esp_now_recv_cb_t`).
+
+## Lizenz und Hinweis
+
+FATbox steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE): Nutzen, Nachbauen und Ändern sind für **nicht-kommerzielle** Zwecke erlaubt (z. B. Feuerwehr, Verein, Schule, Hobby). Kommerzielle Nutzung braucht die ausdrückliche Erlaubnis des Urhebers. Bibliotheken wie TFT_eSPI oder ArduinoJson behalten ihre eigenen Lizenzen.
+
+**FATbox ist ein Trainingssimulator und kein echtes Brandmeldesystem.** Es darf nicht zur Branderkennung oder Alarmierung im Ernstfall verwendet werden.
+
