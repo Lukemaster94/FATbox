@@ -395,7 +395,7 @@ void begin(const char* title, const char* subtitle) {
   applyInversion();
   tft.fillScreen(TFT_BLACK);
 
-  ledcSetup(BL_CHANNEL, 5000, 8);
+  ledcSetup(BL_CHANNEL, 20000, 8);  // 20 kHz: nicht hörbar, koppelt nicht in den Lautsprecher
   ledcAttachPin(TFT_BL, BL_CHANNEL);
   setBrightness(100);
 
@@ -509,6 +509,8 @@ static volatile uint32_t clickUntil = 0;
 static volatile bool     neuAusgeben = false;
 static uint16_t currentFreq = 0;   // nur im Ton-Takt benutzt
 
+static constexpr uint16_t KLICK_HZ = 1800;
+
 static uint32_t duty() {
   // quadratisch, damit niedrige Lautstärken feiner einstellbar sind (10-Bit, max 50 %)
   uint32_t v = volume;
@@ -528,7 +530,9 @@ static void output(uint16_t freq) {
     return;
   }
   ledcWriteTone(CH, freq);
-  ledcWrite(CH, duty());
+  // Der Tastenklick ist nur ein leiser Hinweiston: kleiner Duty, damit der Stromstoß am
+  // gemeinsamen 3,3-V-Pfad (Display, Funk) klein bleibt und nicht knackt/flackert.
+  ledcWrite(CH, freq == KLICK_HZ ? max<uint32_t>(2, duty() / 6) : duty());
 }
 
 // Ein Ton-Takt: berechnet die aktuelle Frequenz aus Muster und Zeit und gibt sie aus.
@@ -538,7 +542,7 @@ static void takt() {
   uint16_t f = 0;
 
   if ((int32_t)(clickUntil - now) > 0) {
-    f = 3200;
+    f = KLICK_HZ;
   } else {
     switch (pattern) {
       case SUMMER_FEUER:    f = (t % 700) < 350 ? 2400 : 0; break;
