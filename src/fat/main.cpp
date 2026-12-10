@@ -444,7 +444,7 @@ static void zeichneTasten(bool erzwingen = false) {
 static void zeichneAusbilderZeile() {
   static bool warSichtbar = true;
   if (!bmz.ausbilderZeile) {
-    if (warSichtbar) tft.fillRect(0, 214, SCREEN_W, 26, TFT_BLACK);
+    if (warSichtbar) tft.fillRect(0, 214, SCREEN_W, 26, C_HAUS);
     warSichtbar = false;
     return;
   }

@@ -184,16 +184,28 @@ function renderLive(){
 async function api(url,opt={}){
   opt.headers=Object.assign({},opt.headers,PIN?{'X-Pin':PIN}:{});
   let r=await fetch(url,opt);
-  if(r.status===401){const p=prompt('Ausbilder-PIN:');
-    if(p!==null){PIN=p;localStorage.setItem('pin',p);opt.headers['X-Pin']=PIN;r=await fetch(url,opt);}}
+  if(r.status===401){
+    const alt=PIN;PIN='';localStorage.removeItem('pin');
+    const p=prompt(alt?'Gespeicherte PIN ungültig – Ausbilder-PIN:':'Ausbilder-PIN:');
+    if(p===null)return r;
+    opt.headers['X-Pin']=p;r=await fetch(url,opt);
+    if(r.status===401)alert('Falsche PIN');
+    else{PIN=p;localStorage.setItem('pin',p);}
+  }
   return r;
 }
-// Zustand übernehmen: Protokoll nur als Ergänzung, Stammdaten (Gruppen/Szenarien) nur bei neuer Konfiguration
+let zeitGesendet=false;
+// Zustand übernehmen: Protokoll nur als echte Ergänzung (duplikatfrei), Stammdaten nur bei neuer Konfiguration
 async function take(j){
-  if(j.logSeq<logSeq)LOG=[];
-  LOG=LOG.concat(j.log).slice(-150);logSeq=j.logSeq;
+  if(j.logSeq<logSeq){LOG=j.log.slice(-150);logSeq=j.logSeq;}
+  else if(j.logSeq>logSeq){const n=j.logSeq-logSeq;if(j.log.length)LOG=LOG.concat(j.log.slice(-n)).slice(-150);logSeq=j.logSeq;}
   if(!G||G.configRev!==j.configRev){G=await (await fetch('/api/stamm',{cache:'no-store'})).json();rev=-1;}
   S=j;render();
+  if(!j.uhrGesetzt&&!zeitGesendet){
+    zeitGesendet=true;
+    fetch('/api/cmd?log='+logSeq,{method:'POST',body:new URLSearchParams({c:'zeit',t:Math.floor(Date.now()/1000)})})
+      .then(r=>r.ok?r.json():null).then(x=>{if(x)take(x);}).catch(()=>{});
+  }
 }
 async function cmd(p){
   try{const r=await api('/api/cmd?log='+logSeq,{method:'POST',body:new URLSearchParams(p)});
@@ -313,6 +325,6 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   if(tab==='log'&&S)renderLog();
 });
 
-cmd({c:'zeit',t:Math.floor(Date.now()/1000)}).then(poll);
+poll();
 </script>
 </body></html>)html";

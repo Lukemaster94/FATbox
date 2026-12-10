@@ -50,8 +50,12 @@ static bool argAn(const char* name) {
 }
 
 static void befehl() {
-  if (!pinOk()) return;
   String c = server.arg("c");
+  // Erstmalige Uhrzeit-Übernahme auch ohne PIN erlauben, damit reine Zuschauer beim
+  // Öffnen der Seite keinen PIN-Dialog erhalten.
+  if (!(c == "zeit" && !Bmz::uhrzeitGesetzt())) {
+    if (!pinOk()) return;
+  }
   uint16_t mg = server.arg("mg").toInt();
   uint8_t m = server.arg("m").toInt();
 

@@ -355,7 +355,7 @@ bool Bmz::applyConfig(const String& json, String& fehler) {
       x.t = st["t"] | 0;
       x.aktion = st["aktion"] | "alarm";
       x.mg = st["mg"] | 0;
-      x.m = st["m"] | 1;
+      x.m = st["m"] | (x.aktion == "melder_aus" ? 0 : 1);
       x.bleibt = st["bleibt"] | true;
       x.text = st["text"] | "";
       s.schritte.push_back(x);
@@ -389,8 +389,9 @@ bool Bmz::applyConfig(const String& json, String& fehler) {
           fehler = wo + "MG " + String(x.mg) + " existiert nicht";
           return false;
         }
-        bool meldung = x.aktion == "alarm" || x.aktion == "loeschanlage";
-        if (meldung) {
+        bool pruefeMelder = x.aktion == "alarm" || x.aktion == "loeschanlage" ||
+                            (x.aktion == "melder_aus" && x.m != 0);
+        if (pruefeMelder) {
           bool ok = false;
           for (auto& me : gx->melder)
             if (me.nr == x.m) ok = true;
@@ -553,10 +554,10 @@ void Bmz::alarm(uint16_t mg, uint8_t m, bool bleibt, const char* quelle) {
 
   summerAb = false;
   // "Akustische Signale ab" ist ein rastender Schalter und bleibt eingerastet. Eine
-  // Folgemeldung löst die Hupen trotzdem erneut aus (bis der Schalter gelöst wird).
+  // Folgemeldung löst die Hupen trotzdem erneut aus (zum Abstellen Schalter lösen und neu betätigen).
   if (akustikAb && !erst && !hupeFolge) {
     hupeFolge = true;
-    log("Folgemeldung: akustische Signale werden trotz 'Akustische Signale ab' erneut ausgelöst");
+    log("Folgemeldung: akustische Signale erneut ausgelöst (zum Abstellen Schalter lösen und neu betätigen)");
   }
 
   if (g->typ == MelderTyp::LA && !loeschanlage) {

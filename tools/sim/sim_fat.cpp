@@ -285,7 +285,23 @@ int main(int argc, char** argv) {
           "Szenario mit unbekannter MG wird abgelehnt");
     check(!bmz.applyConfig("{\"gruppen\":[{\"mg\":1,\"melder\":2}],\"szenarien\":[{\"name\":\"X\",\"schritte\":[{\"t\":0,\"aktion\":\"alarm\",\"mg\":1,\"m\":7}]}]}", f),
           "Szenario mit unbekanntem Melder wird abgelehnt");
+    check(!bmz.applyConfig("{\"gruppen\":[{\"mg\":1,\"melder\":2}],\"szenarien\":[{\"name\":\"X\",\"schritte\":[{\"t\":0,\"aktion\":\"melder_aus\",\"mg\":1,\"m\":7}]}]}", f),
+          "Szenario mit unbekanntem Melder bei 'melder_aus' wird abgelehnt");
     check(bmz.gruppen.size() > 1, "abgelehnte Konfiguration ändert den Zustand nicht");
+  }
+  {
+    // Szenario 'Schwelbrand Technik 1.3': melder_aus ohne 'm' beruhigt die ganze Gruppe (11/4 und 12/3)
+    int szIdx = -1;
+    for (size_t i = 0; i < bmz.szenarien.size(); i++)
+      if (strstr(bmz.szenarien[i].name.c_str(), "Schwelbrand")) szIdx = (int)i;
+    if (szIdx >= 0) {
+      bmz.startSzenario(szIdx);
+      lauf(310UL * 1000UL);
+      fbfTaste(Proto::CMD_BMZ_RESET);
+      lauf(15000);
+      check(bmz.feuer.empty(), "melder_aus ohne 'm' beruhigt alle Melder der Gruppe (dauerhaft rückstellbar)");
+      bmz.kaltstart();
+    }
   }
   {
     JsonDocument d, st;

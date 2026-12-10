@@ -88,11 +88,11 @@ Serielle Ausgabe (Ereignisprotokoll in Echtzeit): `pio device monitor -e fat`
 | Ereignis | Verhalten |
 |----------|-----------|
 | Melder löst aus | Brandmeldung, ÜE wird ausgelöst (außer *ÜE ab*), Hupen am FBF, Summer am FAT, Brandfallsteuerungen (außer *BFS ab*) |
-| Folgealarm | Summer am FAT und akustische Signale ertönen erneut, auch nach *Akustische Signale ab* |
+| Folgealarm | Summer am FAT und akustische Signale ertönen erneut, auch nach *Akustische Signale ab* (zum erneuten Abstellen den eingerasteten Schalter lösen und wieder betätigen) |
 | Störung / Abschaltung | am FAT nur blinkende Sammel-LED, abrufbar über *Anzeigeebene*; kein FAT-Summer (DIN 14662) |
 | Gruppe abgeschaltet | Auslösung erzeugt keine Meldung (steht im Protokoll) |
 | BMZ rückstellen | löscht Brandmeldungen, ÜE und Löschanlage. Melder mit „Rauch steht noch an“ lösen nach ca. 8 s **erneut** aus, bis der Ausbilder sie zurücksetzt |
-| ÜE prüfen | löst die ÜE aus (Prüfalarm), außer bei *ÜE ab* |
+| ÜE prüfen | löst die ÜE für ca. 4 s aus (Prüfimpuls), außer bei *ÜE ab* |
 | Löschanlage (Typ `LA`) | zusätzlich Anzeige *Löschanlage ausgelöst* |
 
 ### Ausbilder-Web-Oberfläche
