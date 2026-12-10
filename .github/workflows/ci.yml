@@ -1,0 +1,33 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Host-Simulator (Logik-Prüfungen + Web-Vorschau)
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          tools/sim/build.sh /tmp/img
+  firmware:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        env: [fat, fbf, fat_st7789, fbf_st7789]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install platformio
+      - run: pio run -e ${{ matrix.env }}

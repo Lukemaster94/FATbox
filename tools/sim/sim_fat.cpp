@@ -79,13 +79,22 @@ static void bild(const char* name) {
 // Zustand für die Vorschau der Web-Oberfläche (tools/sim/web_preview.py)
 static void zustandAlsJson(const char* name) {
   JsonDocument d;
-  bmz.stateJson(d);
+  bmz.stateJson(d, 0);
   fatAnzeigeJson(d["fat"].to<JsonObject>());
   std::string js;
   serializeJson(d, js);
   FILE* f = fopen((outDir + "/" + name).c_str(), "w");
   if (f) {
     fputs(js.c_str(), f);
+    fclose(f);
+  }
+  JsonDocument st;
+  bmz.stammJson(st);
+  std::string sj;
+  serializeJson(st, sj);
+  f = fopen((outDir + "/stamm.json").c_str(), "w");
+  if (f) {
+    fputs(sj.c_str(), f);
     fclose(f);
   }
   f = fopen((outDir + "/config.json").c_str(), "w");
@@ -143,7 +152,10 @@ int main(int argc, char** argv) {
   lauf(50);
   check(bmz.akustikAb, "Wiederholtes Paket wird ignoriert");
   bmz.alarm(7, 1, true, "Sim");
-  check(!bmz.akustikAb && bmz.hupenAktiv(), "Folgealarm aktiviert akustische Signale erneut");
+  check(bmz.akustikAb && bmz.hupenAktiv(), "Folgemeldung löst Hupen trotz eingerastetem Schalter neu aus");
+  fbfTaste(Proto::CMD_AKUSTIK_AB);
+  lauf(50);
+  check(!bmz.akustikAb && bmz.hupenAktiv(), "Schalter lösen: Hupen wieder normal");
 
   printf("== BMZ rückstellen (Melder sehen noch Rauch)\n");
   fbfTaste(Proto::CMD_BMZ_RESET);
@@ -215,6 +227,79 @@ int main(int argc, char** argv) {
   }
   bmz.kaltstart();
 
+  printf("== Review-Punkte\n");
+  bmz.kaltstart();
+  {
+    const Gruppe& g0 = bmz.gruppen[0];
+    String mt = bmz.melderText(g0, g0.melder[0].nr);
+    bmz.alarm(g0.mg, g0.melder[0].nr, true, "Sim");
+    JsonDocument d;
+    fatAnzeigeJson(d["fat"].to<JsonObject>());
+    std::string l1 = d["fat"]["lcd"][1].as<std::string>();
+    std::string erwartet = std::string(mt.length() ? mt.c_str() : g0.text.c_str()).substr(0, 20);
+    check(l1.compare(0, erwartet.size(), erwartet) == 0, "FAT-LCD zeigt Meldertext (Einbauort) in Zeile 2");
+    bmz.fatMelderText = false;
+    JsonDocument d2;
+    fatAnzeigeJson(d2["fat"].to<JsonObject>());
+    std::string l2 = d2["fat"]["lcd"][1].as<std::string>();
+    std::string gt = std::string(g0.text.c_str()).substr(0, 20);
+    check(l2.compare(0, gt.size(), gt) == 0, "fatText=gruppe zeigt Gruppentext");
+    bmz.fatMelderText = true;
+  }
+  bmz.kaltstart();
+  fbfTaste(Proto::CMD_UE_PRUEFEN);
+  lauf(100);
+  check(bmz.ueAusgeloest, "ÜE prüfen: Prüfimpuls ausgelöst");
+  lauf(4500);
+  check(!bmz.ueAusgeloest, "ÜE prüfen: Impuls endet nach 4 s von selbst");
+  bmz.lampentest();
+  lauf(100);
+  check(bmz.lampentestAktiv() && bmz.ledBits() == 0x03FF, "Lampentest: alle FBF-LEDs an");
+  lauf(5500);
+  check(!bmz.lampentestAktiv() && bmz.lampentestBis == 0, "Lampentest endet und Zeitgeber ist zurückgesetzt");
+  {
+    const Gruppe* la = nullptr;
+    for (auto& g : bmz.gruppen)
+      if (g.typ == MelderTyp::LA) la = &g;
+    if (la) {
+      uint16_t mg = la->mg;
+      bmz.alarm(mg, la->melder[0].nr, true, "Sim");
+      check(bmz.loeschanlage, "Löschanlage ausgelöst");
+      bmz.rueckstellen("Sim");
+      bmz.setAbgeschaltet(mg, true, "Sim");
+      lauf(16000);
+      check(bmz.feuer.empty(), "Abschalten verwirft geplante Wiederauslösung");
+      bmz.kaltstart();
+      bmz.alarm(mg, la->melder[0].nr, true, "Sim");
+      bmz.setAbgeschaltet(mg, true, "Sim");
+      check(!bmz.loeschanlage, "Abschalten der LA-Gruppe nimmt Löschanlage-Anzeige zurück");
+      bmz.kaltstart();
+    }
+  }
+  {
+    String f;
+    check(!bmz.applyConfig("{\"gruppen\":[{\"mg\":1,\"melder\":2}],\"szenarien\":[{\"name\":\"X\",\"schritte\":[{\"t\":0,\"aktion\":\"alram\",\"mg\":1}]}]}", f) &&
+              strstr(f.c_str(), "alram"),
+          "Szenario mit Tippfehler in 'aktion' wird beim Speichern abgelehnt");
+    check(!bmz.applyConfig("{\"gruppen\":[{\"mg\":1,\"melder\":2}],\"szenarien\":[{\"name\":\"X\",\"schritte\":[{\"t\":0,\"aktion\":\"alarm\",\"mg\":9}]}]}", f),
+          "Szenario mit unbekannter MG wird abgelehnt");
+    check(!bmz.applyConfig("{\"gruppen\":[{\"mg\":1,\"melder\":2}],\"szenarien\":[{\"name\":\"X\",\"schritte\":[{\"t\":0,\"aktion\":\"alarm\",\"mg\":1,\"m\":7}]}]}", f),
+          "Szenario mit unbekanntem Melder wird abgelehnt");
+    check(bmz.gruppen.size() > 1, "abgelehnte Konfiguration ändert den Zustand nicht");
+  }
+  {
+    JsonDocument d, st;
+    bmz.stateJson(d, 0);
+    bmz.stammJson(st);
+    check(d["gruppen"].isNull() && !st["gruppen"].isNull(), "Live-Zustand ohne Stammdaten, Stammdaten separat");
+    JsonDocument d2;
+    bmz.stateJson(d2, bmz.logZaehler());
+    check(d2["log"].as<JsonArray>().size() == 0, "Protokoll nur als Ergänzung");
+    std::string a1;
+    serializeJson(d2, a1);
+    check(a1.size() < 3000, "Live-Zustand im Normalfall unter 3 KB");
+    printf("     (Sekundentelegramm ohne neue Protokollzeilen: %u Byte)\n", (unsigned)a1.size());
+  }
   printf("== Störungen\n");
   bmz.setSystemStoerung("Netzausfall – Notstrombetrieb", true, "Sim");
   bmz.setStoerung(12, true, "Sim");

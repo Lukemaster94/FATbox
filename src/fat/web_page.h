@@ -88,6 +88,7 @@ code{background:#000;padding:1px 4px;border-radius:4px}
   <div class="card"><h3><span class="sp">FBF – Feuerwehr-Bedienfeld</span><span class="tag" id="fbfSt"></span></h3>
     <div class="haus">
       <div class="lr"><i class="led" id="lBt"></i>Bedienfeld in Betrieb</div>
+      <div class="lr"><i class="led" id="lKey"></i>Feuerwehrschlüssel: <b id="keyT"></b></div>
       <div class="lr"><i class="led" id="lUe"></i>Übertragungseinrichtung ausgelöst</div>
       <div class="lr"><i class="led" id="lLa"></i>Löschanlage ausgelöst</div>
       <div class="fbfg">
@@ -131,6 +132,7 @@ code{background:#000;padding:1px 4px;border-radius:4px}
   <div class="card"><h3>Ton</h3>
     <div class="row"><label><input type="checkbox" id="sst" onchange="cmd({c:'summerstumm',an:this.checked?1:0})"> FAT-Summer stumm</label>
     <label><input type="checkbox" id="hst" onchange="cmd({c:'hupenstumm',an:this.checked?1:0})"> Hupen am FBF stumm</label></div>
+    <div class="row"><label><input type="checkbox" id="zl" onchange="cmd({c:'zeile',an:this.checked?1:0})"> Ausbilder-Statuszeile am FAT anzeigen (WLAN, Funk)</label></div>
     <div class="row">Lautstärke <input type="range" id="vol" min="0" max="100" step="5" onchange="cmd({c:'vol',v:this.value})" style="flex:1"> <span id="volv"></span></div>
   </div>
 </section>
@@ -147,6 +149,7 @@ code{background:#000;padding:1px 4px;border-radius:4px}
     <div class="row"><button class="btn g" onclick="cfgSave()">Speichern</button><button class="btn" onclick="cfgLoad()">Neu laden</button><button class="btn" onclick="cfgDef()">Standard wiederherstellen</button><button class="btn" onclick="neustart()">Neustart</button><span id="cfgmsg" class="dim"></span></div>
   </div>
   <div class="card dim">
+    <b>Einstellungen:</b> <code>"einstellungen":{"fatText":"melder"|"gruppe","ausbilderZeile":true,"webPin":"1234","fbfSchluessel":true,"lautstaerke":60}</code> – <code>fatText</code>: 2. LCD-Zeile zeigt den Meldertext (Standard) oder den Gruppentext; <code>webPin</code>: schützt Befehle und Konfiguration.<br>
     <b>FAT-Anzeige:</b> 4 Zeilen à 20 Zeichen – Gruppentexte und Störungstexte daher möglichst ≤ 20 Zeichen.<br>
     <b>Meldergruppe:</b> <code>{"mg":5,"text":"EG Küche","typ":"RM","lk":3,"melder":4}</code> – <code>melder</code> ist eine Anzahl oder eine Liste von Texten, z.&nbsp;B. <code>["Raum 1","Flur"]</code>.<br>
     <b>Typen:</b> RM Rauchmelder, WM Wärmemelder, FM Flammenmelder, HFM Handfeuermelder, LA Löschanlage, SO Sonstige.<br>
@@ -158,7 +161,7 @@ code{background:#000;padding:1px 4px;border-radius:4px}
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let S=null,rev=-1,tab='live',timer=null;
+let S=null,G=null,rev=-1,tab='live',timer=null,PIN=localStorage.getItem('pin')||'',LOG=[],logSeq=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const SYSQ=['Netzausfall Notstrom','Akkustörung','Störung ÜE','Erdschluss','Störung Ringleitung','Störung Hauptmelder'];
@@ -171,18 +174,35 @@ function renderLive(){
   $('fatLeds').innerHTML=F.leds.map((v,i)=>`<span><i class="led ${v?cl[i]:''} ${v==2?'blink':''}"></i>${nm[i]}</span>`).join('')+
     `<span><i class="led ${F.auf?'y':''}"></i>▲</span><span><i class="led ${F.ab?'y':''}"></i>▼</span>`+(F.summer?'<span><b>Summer läuft</b></span>':'');
   $('fatEb').textContent=['Alarmebene','Störungsebene','Abschaltebene','Normalanzeige'][F.ebene];
-  led('lBt',S.fbfVerbunden,'g');led('lUe',S.ueAusgeloest,'r');led('lLa',S.loeschanlage,'r');
+  led('lBt',S.fbfVerbunden,'g');led('lKey',S.schluessel?S.fbfAufgeschlossen:S.fbfVerbunden,'g');
+  $('keyT').textContent=S.schluessel?(S.fbfAufgeschlossen?'aufgeschlossen':'gesperrt (am FBF 1 s halten)'):'nicht erforderlich';led('lUe',S.ueAusgeloest,'r');led('lLa',S.loeschanlage,'r');
   led('k1',S.ueAb,'y');led('k3',S.akustikAb,'y');led('k4',S.bfsAb,'y');led('k5',S.rueckstellLed,'r');
   $('fbfSt').textContent=S.fbfVerbunden?(S.schluessel?(S.fbfAufgeschlossen?'aufgeschlossen':'verschlossen'):'in Betrieb'):'nicht verbunden';
 }
 
+// Alle Aufrufe mit optionalem PIN (einstellungen.webPin); bei 401 wird danach gefragt
+async function api(url,opt={}){
+  opt.headers=Object.assign({},opt.headers,PIN?{'X-Pin':PIN}:{});
+  let r=await fetch(url,opt);
+  if(r.status===401){const p=prompt('Ausbilder-PIN:');
+    if(p!==null){PIN=p;localStorage.setItem('pin',p);opt.headers['X-Pin']=PIN;r=await fetch(url,opt);}}
+  return r;
+}
+// Zustand übernehmen: Protokoll nur als Ergänzung, Stammdaten (Gruppen/Szenarien) nur bei neuer Konfiguration
+async function take(j){
+  if(j.logSeq<logSeq)LOG=[];
+  LOG=LOG.concat(j.log).slice(-150);logSeq=j.logSeq;
+  if(!G||G.configRev!==j.configRev){G=await (await fetch('/api/stamm',{cache:'no-store'})).json();rev=-1;}
+  S=j;render();
+}
 async function cmd(p){
-  try{const r=await fetch('/api/cmd',{method:'POST',body:new URLSearchParams(p)});
-    if(r.ok){S=await r.json();render();}}catch(e){}
+  try{const r=await api('/api/cmd?log='+logSeq,{method:'POST',body:new URLSearchParams(p)});
+    if(r.ok)await take(await r.json());
+    else if(r.status!==401)alert(await r.text());}catch(e){}
 }
 async function poll(){
   clearTimeout(timer);
-  try{const r=await fetch('/api/state',{cache:'no-store'});S=await r.json();render();}
+  try{const r=await fetch('/api/state?log='+logSeq,{cache:'no-store'});await take(await r.json());}
   catch(e){$('clock').textContent='keine Verbindung';$('clock').className='chip b';}
   timer=setTimeout(poll,1000);
 }
@@ -216,7 +236,7 @@ function render(){
   S.abschaltungen.forEach(x=>m+=msg(x,'Abschaltung','y'));
   $('meld').innerHTML='<h3><span class="sp">Anstehende Meldungen</span><button class="btn sm r" onclick="cmd({c:\'reset\'})">An der BMZ rückstellen</button></h3>'+(m||'<div class="dim">Keine – Normalbetrieb</div>');
   renderLive();
-  $('sst').checked=S.summerStumm;$('hst').checked=S.hupenStumm;
+  $('zl').checked=S.ausbilderZeile;$('sst').checked=S.summerStumm;$('hst').checked=S.hupenStumm;
   if(document.activeElement!==$('vol'))$('vol').value=S.lautstaerke;
   $('volv').textContent=S.lautstaerke+' %';
 
@@ -226,25 +246,27 @@ function render(){
 }
 
 function renderGruppen(){
-  $('grp').innerHTML=S.gruppen.map(g=>`<div class="card ${g.ab?'aus':''}">
+  const AB=new Set(S.ab),ST=new Set(S.st),AK=new Set(S.aktiv);
+  $('grp').innerHTML=G.gruppen.map(g=>{g.ab=AB.has(g.mg);g.st=ST.has(g.mg);g.melder.forEach(m=>m.aktiv=AK.has(g.mg+'/'+m.nr));
+    return `<div class="card ${g.ab?'aus':''}">
     <h3>MG ${g.mg}<span class="sp">${esc(g.text)}</span><span class="tag">${g.typ}</span>${g.lk?`<span class="tag">LK ${g.lk}</span>`:''}</h3>
     <div class="mel">
     <button class="btn sm ${g.st?'y':''}" onclick="cmd({c:'st',mg:${g.mg},an:${g.st?0:1}})">${g.st?'Störung beheben':'Störung'}</button>
     <button class="btn sm ${g.ab?'y':''}" onclick="cmd({c:'ab',mg:${g.mg},an:${g.ab?0:1}})">${g.ab?'Einschalten':'Abschalten'}</button>
     ${g.melder.some(m=>m.aktiv)?`<button class="btn sm g" onclick="cmd({c:'ruhig',mg:${g.mg}})" title="Melder sehen keinen Rauch mehr / Handfeuermelder zurückgesetzt">Melder zurücksetzen</button>`:''}</div>
-    <div class="mel" style="margin-top:8px">${g.melder.map(m=>`<button class="btn ${m.aktiv?'r':''}" onclick="alarm(${g.mg},${m.nr})">${g.mg}/${m.nr}<small>${esc(m.text)||'&nbsp;'}</small></button>`).join('')}</div></div>`).join('');
+    <div class="mel" style="margin-top:8px">${g.melder.map(m=>`<button class="btn ${m.aktiv?'r':''}" onclick="alarm(${g.mg},${m.nr})">${g.mg}/${m.nr}<small>${esc(m.text)||'&nbsp;'}</small></button>`).join('')}</div></div>`}).join('');
 }
 
 function renderSzen(){
   const a=S.szenario.index;
-  $('szen').innerHTML=(S.szenarien.length?'':'<div class="card dim">Keine Szenarien in der Konfiguration.</div>')+
-    S.szenarien.map((s,i)=>`<div class="card"><h3><span class="sp">${esc(s.name)}</span><span class="tag">${s.schritte} Schritt${s.schritte==1?'':'e'} · ${fmt(s.dauer)} min</span>
+  $('szen').innerHTML=(G.szenarien.length?'':'<div class="card dim">Keine Szenarien in der Konfiguration.</div>')+
+    G.szenarien.map((s,i)=>`<div class="card"><h3><span class="sp">${esc(s.name)}</span><span class="tag">${s.schritte} Schritt${s.schritte==1?'':'e'} · ${fmt(s.dauer)} min</span>
     ${a===i?`<button class="btn sm y" onclick="cmd({c:'szenstop'})">Stopp</button>`:`<button class="btn sm r" onclick="szStart(${i})">Start</button>`}</h3>
     <div class="dim">${esc(s.beschreibung)}</div>
     ${a===i?'<div id="szp" class="dim" style="margin-top:6px"></div><div class="prog"><b id="szb"></b></div>':''}</div>`).join('');
 }
 function renderFortschritt(){
-  const a=S.szenario.index;if(a<0||!$('szp'))return;const s=S.szenarien[a];
+  const a=S.szenario.index;if(a<0||!$('szp'))return;const s=G.szenarien[a];
   $('szp').textContent=`Läuft seit ${fmt(S.szenario.laufzeit)} min – Schritt ${S.szenario.schritt} von ${s.schritte}`;
   $('szb').style.width=(s.dauer?Math.min(100,S.szenario.laufzeit/s.dauer*100):100)+'%';
 }
@@ -258,15 +280,15 @@ function renderSys(){
     `<div class="row"><span class="sp">${esc(t)}</span><button class="btn sm" data-t="${esc(t)}" onclick="sysT(this,0)">beheben</button></div>`).join('');
 }
 
-function renderLog(){$('log').innerHTML=S.log.map(l=>`<div>${l.zeit}  ${esc(l.text)}</div>`).join('');}
+function renderLog(){$('log').innerHTML=LOG.slice().reverse().map(l=>`<div>${l.zeit}  ${esc(l.text)}</div>`).join('');}
 function dlLog(){
-  const t='FATbox-Protokoll – '+S.objekt+'\n\n'+S.log.slice().reverse().map(l=>l.zeit+'  '+l.text).join('\n');
+  const t='FATbox-Protokoll – '+S.objekt+'\n\n'+LOG.slice().reverse().map(l=>l.zeit+'  '+l.text).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));
   a.download='fatbox-protokoll.txt';a.click();
 }
 
 async function cfgLoad(){
-  const r=await fetch('/api/config',{cache:'no-store'});const t=await r.text();
+  const r=await api('/api/config',{cache:'no-store'});if(!r.ok)return;const t=await r.text();
   try{$('cfg').value=JSON.stringify(JSON.parse(t),null,2);}catch(e){$('cfg').value=t;}
   $('cfgmsg').textContent='';
 }
@@ -274,14 +296,14 @@ async function cfgSave(){
   const t=$('cfg').value;
   try{JSON.parse(t);}catch(e){$('cfgmsg').textContent='JSON-Fehler: '+e.message;return;}
   if(!confirm('Konfiguration speichern? Die Anlage wird zurückgesetzt.'))return;
-  const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:t});
+  const r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:t});
   $('cfgmsg').textContent=(r.ok?'✔ ':'✘ ')+await r.text();rev=-1;poll();
 }
 async function cfgDef(){
   if(!confirm('Standardkonfiguration wiederherstellen? Eigene Konfiguration geht verloren.'))return;
-  await fetch('/api/config/default',{method:'POST'});cfgLoad();rev=-1;poll();
+  await api('/api/config/default',{method:'POST'});cfgLoad();rev=-1;poll();
 }
-function neustart(){if(confirm('FATbox (FAT/Zentrale) neu starten?'))fetch('/api/restart',{method:'POST'});}
+function neustart(){if(confirm('FATbox (FAT/Zentrale) neu starten?'))api('/api/restart',{method:'POST'});}
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   tab=b.dataset.t;

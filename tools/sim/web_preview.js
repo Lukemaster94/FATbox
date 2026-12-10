@@ -19,11 +19,15 @@ const src = fs.readFileSync(path.join(ROOT, 'src', 'fat', 'web_page.h'), 'utf8')
 const PAGE = src.split('R"html(')[1].split(')html"')[0];
 const STATE = fs.readFileSync(path.join(SIM, 'state.json'));
 const CONFIG = fs.readFileSync(path.join(SIM, 'config.json'));
+const STAMM = fs.readFileSync(path.join(SIM, 'stamm.json'));
 
 const server = http.createServer((req, res) => {
   req.resume();
   let body = PAGE, type = 'text/html; charset=utf-8';
-  if (req.url.startsWith('/api/state') || req.url.startsWith('/api/cmd')) {
+  if (req.url.startsWith('/api/stamm')) {
+    body = STAMM;
+    type = 'application/json';
+  } else if (req.url.startsWith('/api/state') || req.url.startsWith('/api/cmd')) {
     body = STATE;
     type = 'application/json';
   } else if (req.url.startsWith('/api/config')) {

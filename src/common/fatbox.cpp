@@ -665,7 +665,12 @@ static String umlautBasis(const String& in, UmlautPos* pos, int& n, int maxPos) 
   n = 0;
   const uint8_t* s = (const uint8_t*)in.c_str();
   size_t len = in.length();
+  out.reserve(len);
   for (size_t i = 0; i < len; i++) {
+    if (s[i] < 0x80) {  // ASCII ohne Umweg über temporäre Strings
+      out += (char)s[i];
+      continue;
+    }
     if (s[i] == 0xC3 && i + 1 < len) {
       char basis = 0;
       bool gross = false;
@@ -774,7 +779,12 @@ void drawButton(const Rect& r, const String& label, uint16_t bg, uint16_t fg, co
 String fit(const String& text, int16_t maxW) {
   if (tft.textWidth(text) <= maxW) return text;
   String s = text;
-  while (s.length() > 1 && tft.textWidth(s + "...") > maxW) s.remove(s.length() - 1);
+  while (s.length() > 1 && tft.textWidth(s + "...") > maxW) {
+    // letztes Zeichen als Ganzes entfernen (UTF-8: Folgebytes sind 10xxxxxx)
+    size_t n = s.length() - 1;
+    while (n > 0 && ((uint8_t)s[n] & 0xC0) == 0x80) n--;
+    s.remove(n);
+  }
   return s + "...";
 }
 

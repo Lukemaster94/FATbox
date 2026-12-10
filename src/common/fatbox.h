@@ -26,7 +26,7 @@
 #define SCREEN_W        320
 #define SCREEN_H        240
 
-#define FATBOX_VERSION  "1.1.0"
+#define FATBOX_VERSION  "1.2.0"
 
 // Funkkanal (muss mit dem WLAN-AP der Zentrale übereinstimmen) und
 // Netz-ID, damit mehrere FATboxen im selben Raum sich nicht stören.
@@ -46,7 +46,7 @@
 namespace Proto {
 
 constexpr uint32_t MAGIC   = 0x42544146;  // "FATB"
-constexpr uint8_t  VERSION = 1;
+constexpr uint8_t  VERSION = 2;
 
 enum PktType : uint8_t {
   PKT_STATE = 1,   // Zentrale -> FBF: Zustand der Anzeigen
@@ -102,7 +102,6 @@ struct __attribute__((packed)) StatePkt {
   uint8_t  volume;        // 0..100
   uint16_t ackSeq;        // letzte von der Zentrale verarbeitete FBF-Befehlsnummer
   uint16_t feuerAnzahl;
-  char     objekt[40];
 };
 
 struct __attribute__((packed)) CmdPkt {

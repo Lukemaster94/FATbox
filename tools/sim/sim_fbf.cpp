@@ -89,7 +89,6 @@ int main(int argc, char** argv) {
   st.leds = LED_BETRIEB;
   st.flags = FLAG_SCHLUESSEL;
   st.volume = 60;
-  strncpy(st.objekt, "Schule am Lindenhof", sizeof(st.objekt) - 1);
 
   printf("== FBF: Start, gesperrt\n");
   setup();

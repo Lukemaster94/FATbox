@@ -279,6 +279,11 @@ bool Bmz::applyConfig(const String& json, String& fehler) {
 
   std::vector<Gruppe> neueGruppen;
   std::vector<Szenario> neueSzenarien;
+  String fatText = doc["einstellungen"]["fatText"] | "melder";
+  if (fatText != "melder" && fatText != "gruppe") {
+    fehler = "einstellungen.fatText: 'melder' oder 'gruppe'";
+    return false;
+  }
 
   JsonArray ga = doc["gruppen"].as<JsonArray>();
   if (ga.isNull() || ga.size() == 0) {
@@ -357,6 +362,49 @@ bool Bmz::applyConfig(const String& json, String& fehler) {
     }
     std::stable_sort(s.schritte.begin(), s.schritte.end(),
                      [](const Schritt& a, const Schritt& b) { return a.t < b.t; });
+    // Schritte sofort beim Speichern prüfen, nicht erst mitten in der Übung
+    for (size_t i = 0; i < s.schritte.size(); i++) {
+      const Schritt& x = s.schritte[i];
+      String wo = "Szenario \"" + s.name + "\", Schritt " + String((unsigned)(i + 1)) + " (t=" +
+                  String((unsigned)x.t) + "): ";
+      static const char* const AKTIONEN[] = {"alarm", "loeschanlage", "stoerung", "stoerung_aus",
+                                             "abschalten", "einschalten", "systemstoerung",
+                                             "systemstoerung_aus", "rueckstellen", "melder_aus",
+                                             "ue_ab", "akustik_ab", "bfs_ab"};
+      bool bekannt = false;
+      for (const char* a : AKTIONEN)
+        if (x.aktion == a) bekannt = true;
+      if (!bekannt) {
+        fehler = wo + "unbekannte Aktion '" + x.aktion + "'";
+        return false;
+      }
+      bool braucheMg = x.aktion == "alarm" || x.aktion == "loeschanlage" || x.aktion == "stoerung" ||
+                       x.aktion == "stoerung_aus" || x.aktion == "abschalten" ||
+                       x.aktion == "einschalten" || x.aktion == "melder_aus";
+      if (braucheMg) {
+        const Gruppe* gx = nullptr;
+        for (auto& g : neueGruppen)
+          if (g.mg == x.mg) gx = &g;
+        if (!gx) {
+          fehler = wo + "MG " + String(x.mg) + " existiert nicht";
+          return false;
+        }
+        bool meldung = x.aktion == "alarm" || x.aktion == "loeschanlage";
+        if (meldung) {
+          bool ok = false;
+          for (auto& me : gx->melder)
+            if (me.nr == x.m) ok = true;
+          if (!ok) {
+            fehler = wo + "Melder " + String(x.mg) + "/" + String(x.m) + " existiert nicht";
+            return false;
+          }
+        }
+      }
+      if ((x.aktion == "systemstoerung" || x.aktion == "systemstoerung_aus") && !x.text.length()) {
+        fehler = wo + "'text' fehlt";
+        return false;
+      }
+    }
     neueSzenarien.push_back(s);
   }
 
@@ -367,6 +415,10 @@ bool Bmz::applyConfig(const String& json, String& fehler) {
   wlanPass = doc["wlan"]["passwort"] | "feuerwehr112";
   lautstaerke = doc["einstellungen"]["lautstaerke"] | 60;
   schluesselNoetig = doc["einstellungen"]["fbfSchluessel"] | true;
+  fatMelderText = fatText == "melder";
+  ausbilderZeile = doc["einstellungen"]["ausbilderZeile"] | true;
+  webPin = doc["einstellungen"]["webPin"] | "";
+  configRev++;
   gruppen = neueGruppen;
   szenarien = neueSzenarien;
   configText = json;
@@ -437,9 +489,12 @@ uint16_t Bmz::ledBits() const {
   if (!feuer.empty()) b |= LED_FEUER;
   if (!stoerungen.empty()) b |= LED_STOERUNG;
   if (!abschaltungen.empty()) b |= LED_ABSCHALTUNG;
-  if (!feuer.empty() || (rueckstellLedBis && (int32_t)(rueckstellLedBis - millis()) > 0))
-    b |= LED_RUECKSTELLEN;
+  if (!feuer.empty() || rueckstellLedAktiv()) b |= LED_RUECKSTELLEN;
   return b;
+}
+
+bool Bmz::rueckstellLedAktiv() const {
+  return rueckstellLedBis && (int32_t)(rueckstellLedBis - millis()) > 0;
 }
 
 Meldung Bmz::neueMeldung(Art a, const Gruppe* g, uint8_t m) {
@@ -497,7 +552,12 @@ void Bmz::alarm(uint16_t mg, uint8_t m, bool bleibt, const char* quelle) {
   log(String(erst ? "ERSTMELDUNG " : "Folgemeldung ") + id + " " + g->text + " (" + quelle + ")");
 
   summerAb = false;
-  akustikAb = false;  // neue Brandmeldung aktiviert akustische Signale erneut
+  // "Akustische Signale ab" ist ein rastender Schalter und bleibt eingerastet. Eine
+  // Folgemeldung löst die Hupen trotzdem erneut aus (bis der Schalter gelöst wird).
+  if (akustikAb && !erst && !hupeFolge) {
+    hupeFolge = true;
+    log("Folgemeldung: akustische Signale werden trotz 'Akustische Signale ab' erneut ausgelöst");
+  }
 
   if (g->typ == MelderTyp::LA && !loeschanlage) {
     loeschanlage = true;
@@ -532,6 +592,20 @@ void Bmz::setAbgeschaltet(uint16_t mg, bool an, const char* quelle) {
     for (size_t i = 0; i < aktiv.size();)
       if (aktiv[i].mg == mg) aktiv.erase(aktiv.begin() + i);
       else i++;
+    // geplante Wiederauslösungen der Gruppe entfallen ebenfalls
+    for (size_t i = 0; i < wieder.size();)
+      if (wieder[i].mg == mg) wieder.erase(wieder.begin() + i);
+      else i++;
+    // Löschanlage nur weiter anzeigen, solange noch eine LA-Meldung ansteht
+    bool laNoch = false;
+    for (auto& f : feuer) {
+      const Gruppe* fg = gruppe(f.mg);
+      if (fg && fg->typ == MelderTyp::LA) laNoch = true;
+    }
+    if (loeschanlage && !laNoch) {
+      loeschanlage = false;
+      log("Löschanlage ausgelöst: Anzeige zurückgenommen (Gruppe abgeschaltet)");
+    }
   }
   log(mgText(mg, 0) + (an ? " abgeschaltet (" : " eingeschaltet (") + quelle + ")");
   changed();
@@ -581,8 +655,10 @@ void Bmz::rueckstellen(const char* quelle) {
   aktiv.clear();
   feuer.clear();
   ueAusgeloest = false;
+  uePruefBis = 0;
   loeschanlage = false;
   summerAb = false;
+  hupeFolge = false;
   // DIN 14661: Rückstellung am FBF löscht die rote LED sofort, Rückstellung durch den
   // Betreiber an der BMZ lässt sie noch 15 Minuten nachleuchten.
   if (amFbf) rueckstellLedBis = 0;
@@ -611,11 +687,14 @@ void Bmz::fbfBefehl(Proto::Cmd cmd, const char* quelle) {
         log("ÜE prüfen - nicht möglich, ÜE ist abgeschaltet" + q);
       } else {
         ueAusgeloest = true;
-        log("ÜE prüfen - ÜE ausgelöst (Prüfalarm an Leitstelle)" + q);
+        uePruefBis = millis() + 4000;
+        if (!uePruefBis) uePruefBis = 1;
+        log("ÜE prüfen - Prüfimpuls an die Leitstelle (4 s)" + q);
       }
       break;
     case CMD_AKUSTIK_AB:
       akustikAb = !akustikAb;
+      hupeFolge = false;
       log(String("Akustische Signale ab: ") + (akustikAb ? "EIN" : "AUS") + q);
       break;
     case CMD_BFS_AB:
@@ -654,6 +733,7 @@ void Bmz::summerQuittieren(const char* quelle) {
 
 void Bmz::lampentest() {
   lampentestBis = millis() + 5000;
+  if (!lampentestBis) lampentestBis = 1;
   log("Anzeigentest (Ausbilder)");
   changed();
 }
@@ -670,6 +750,8 @@ void Bmz::kaltstart() {
   }
   ueAb = ueAusgeloest = akustikAb = bfsAb = loeschanlage = summerAb = false;
   lampentestBis = 0;
+  uePruefBis = 0;
+  hupeFolge = false;
   rueckstellLedBis = 0;
   aktSzenario = -1;
   aktSchritt = 0;
@@ -741,6 +823,22 @@ void Bmz::melderBeruhigt(uint16_t mg, uint8_t m) {
 void Bmz::update() {
   uint32_t now = millis();
 
+  // abgelaufene Zeitgeber zurücksetzen (überlaufsicher, siehe lampentestAktiv())
+  if (lampentestBis && (int32_t)(lampentestBis - now) <= 0) {
+    lampentestBis = 0;
+    changed();
+  }
+  if (rueckstellLedBis && (int32_t)(rueckstellLedBis - now) <= 0) {
+    rueckstellLedBis = 0;
+    changed();
+  }
+  if (uePruefBis && (int32_t)(uePruefBis - now) <= 0) {
+    uePruefBis = 0;
+    if (feuer.empty()) ueAusgeloest = false;  // Prüfimpuls vorbei (bei Brand bleibt die ÜE ausgelöst)
+    log("ÜE-Prüfimpuls beendet");
+    changed();
+  }
+
   // verzögerte Wiederauslösung nach Rückstellung (Melder sieht noch Rauch)
   for (size_t i = 0; i < wieder.size();) {
     if ((int32_t)(now - wieder[i].faellig) >= 0) {
@@ -799,6 +897,7 @@ String Bmz::zeitText(uint32_t ms, bool sekunden) {
 
 void Bmz::log(const String& text) {
   logBuf.push_back({millis(), text});
+  logSeq++;
   if (logBuf.size() > 150) logBuf.erase(logBuf.begin());
   Serial.printf("[%s] %s\n", zeitText(millis()).c_str(), text.c_str());
 }
@@ -817,12 +916,12 @@ static void meldungJson(JsonArray arr, const Meldung& m) {
   o["zeit"] = Bmz::zeitText(m.ms);
 }
 
-void Bmz::stateJson(JsonDocument& doc) const {
+void Bmz::stateJson(JsonDocument& doc, uint32_t logAb) const {
   doc["rev"] = revision;
+  doc["configRev"] = configRev;
   doc["zeit"] = zeitText(millis());
   doc["uhrGesetzt"] = uhrzeitGesetzt();
   doc["objekt"] = objekt;
-  doc["adresse"] = adresse;
   doc["ueAb"] = ueAb;
   doc["ueAusgeloest"] = ueAusgeloest;
   doc["akustikAb"] = akustikAb;
@@ -837,6 +936,8 @@ void Bmz::stateJson(JsonDocument& doc) const {
   doc["fbfVerbunden"] = fbfVerbunden();
   doc["fbfAufgeschlossen"] = fbfAufgeschlossen;
   doc["schluessel"] = schluesselNoetig;
+  doc["ausbilderZeile"] = ausbilderZeile;
+  doc["pinNoetig"] = webPin.length() > 0;
 
   JsonArray f = doc["feuer"].to<JsonArray>();
   for (auto& m : feuer) meldungJson(f, m);
@@ -845,6 +946,39 @@ void Bmz::stateJson(JsonDocument& doc) const {
   JsonArray a = doc["abschaltungen"].to<JsonArray>();
   for (auto& m : abschaltungen) meldungJson(a, m);
 
+  // Laufzeitzustand der Gruppen/Melder (die Stammdaten kommen aus /api/stamm)
+  JsonArray ab = doc["ab"].to<JsonArray>();
+  JsonArray st = doc["st"].to<JsonArray>();
+  for (auto& g : gruppen) {
+    if (g.abgeschaltet) ab.add(g.mg);
+    if (g.stoerung) st.add(g.mg);
+  }
+  JsonArray ak = doc["aktiv"].to<JsonArray>();
+  for (auto& x : aktiv) ak.add(String(x.mg) + "/" + String(x.m));
+  for (auto& x : wieder) ak.add(String(x.mg) + "/" + String(x.m));
+
+  JsonObject sz = doc["szenario"].to<JsonObject>();
+  sz["index"] = aktSzenario;
+  sz["laufzeit"] = szenarioLaufzeit();
+  sz["schritt"] = aktSchritt;
+
+  // Protokoll nur als Ergänzung zu dem, was die Seite schon hat
+  if (logAb > logSeq) logAb = 0;  // Gerät wurde neu gestartet
+  doc["logSeq"] = logSeq;
+  JsonArray la = doc["log"].to<JsonArray>();
+  uint32_t erster = logSeq - (uint32_t)logBuf.size() + 1;   // laufende Nummer von logBuf[0]
+  for (size_t i = 0; i < logBuf.size(); i++) {
+    if (erster + i <= logAb) continue;
+    JsonObject o = la.add<JsonObject>();
+    o["zeit"] = zeitText(logBuf[i].ms);
+    o["text"] = logBuf[i].text;
+  }
+}
+
+void Bmz::stammJson(JsonDocument& doc) const {
+  doc["configRev"] = configRev;
+  doc["objekt"] = objekt;
+  doc["adresse"] = adresse;
   JsonArray ga = doc["gruppen"].to<JsonArray>();
   for (auto& g : gruppen) {
     JsonObject o = ga.add<JsonObject>();
@@ -852,17 +986,13 @@ void Bmz::stateJson(JsonDocument& doc) const {
     o["text"] = g.text;
     o["typ"] = typKurz(g.typ);
     o["lk"] = g.laufkarte;
-    o["ab"] = g.abgeschaltet;
-    o["st"] = g.stoerung;
     JsonArray ma = o["melder"].to<JsonArray>();
     for (auto& m : g.melder) {
       JsonObject mo = ma.add<JsonObject>();
       mo["nr"] = m.nr;
       mo["text"] = m.text;
-      mo["aktiv"] = melderAktiv(g.mg, m.nr);
     }
   }
-
   JsonArray sa = doc["szenarien"].to<JsonArray>();
   for (auto& sz : szenarien) {
     JsonObject o = sa.add<JsonObject>();
@@ -870,17 +1000,5 @@ void Bmz::stateJson(JsonDocument& doc) const {
     o["beschreibung"] = sz.beschreibung;
     o["dauer"] = sz.schritte.empty() ? 0 : sz.schritte.back().t;
     o["schritte"] = sz.schritte.size();
-  }
-  JsonObject sz = doc["szenario"].to<JsonObject>();
-  sz["index"] = aktSzenario;
-  sz["laufzeit"] = szenarioLaufzeit();
-  sz["schritt"] = aktSchritt;
-
-  JsonArray la = doc["log"].to<JsonArray>();
-  int n = 0;
-  for (auto it = logBuf.rbegin(); it != logBuf.rend() && n < 80; ++it, ++n) {
-    JsonObject o = la.add<JsonObject>();
-    o["zeit"] = zeitText(it->ms);
-    o["text"] = it->text;
   }
 }

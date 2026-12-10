@@ -66,6 +66,11 @@ static void befehl(Cmd c) {
 }
 
 static void zeigeHinweis(const String& text, uint32_t dauer = 2000);
+// überlaufsicher; hinweisBis == 0 heißt "kein Hinweis"
+static bool hinweisAktuell() {
+  if (hinweisBis && (int32_t)(hinweisBis - millis()) <= 0) hinweisBis = 0;
+  return hinweisBis != 0;
+}
 
 static void funkVerarbeiten() {
   Link::RxItem it;
@@ -154,12 +159,13 @@ static uint16_t leds() { return verbunden() ? st.leds : 0; }
 static void zeigeHinweis(const String& text, uint32_t dauer) {
   hinweis = text;
   hinweisBis = millis() + dauer;
+  if (!hinweisBis) hinweisBis = 1;
   titelNeu = true;
 }
 
 static void zeichneTitel() {
   tft.fillRect(0, 0, SCREEN_W, 24, C_GEHAEUSE);
-  if (millis() < hinweisBis) {
+  if (hinweisAktuell()) {
     tft.fillRoundRect(4, 2, SCREEN_W - 8, 20, 4, Ui::C_YELLOW);
     Ui::drawText2(hinweis, SCREEN_W / 2, 12, MC_DATUM, TFT_BLACK, Ui::C_YELLOW);
     return;
@@ -288,7 +294,7 @@ static void anzeigeAktualisieren() {
     if (!verbunden()) titelNeu = true;
   }
   static bool hinweisAktiv = false;
-  bool h = now < hinweisBis;
+  bool h = hinweisAktuell();
   if (h != hinweisAktiv) {
     hinweisAktiv = h;
     titelNeu = true;
@@ -326,7 +332,8 @@ static void tonUndLed() {
   Sound::update();
 
   // RGB-LED auf der Rückseite: Feuerwehr-Blitzleuchte (blitzt bei ausgelöster ÜE)
-  bool blitz = (millis() % 1000) < 60 || ((millis() % 1000) > 140 && (millis() % 1000) < 200);
+  bool blitz = !(st.flags & FLAG_LAMPENTEST) &&
+               ((millis() % 1000) < 60 || ((millis() % 1000) > 140 && (millis() % 1000) < 200));
   if (!v) RgbLed::set(false, false, blink);
   else if (st.leds & LED_UE_AUSGELOEST) RgbLed::set(blitz, false, blitz);
   else if (st.leds & LED_FEUER) RgbLed::set(true, false, false);

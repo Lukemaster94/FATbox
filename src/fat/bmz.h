@@ -86,7 +86,12 @@ class Bmz {
   bool summerStumm = false;    // Ausbilder: FAT-Ton aus
   bool hupenStumm = false;     // Ausbilder: Hupen-Ton am FBF aus
   bool fbfAufgeschlossen = false;
-  uint32_t lampentestBis = 0;
+  bool hupeFolge = false;      // Folgemeldung hat die Hupen trotz "Akustische Signale ab" neu ausgelöst
+  bool fatMelderText = true;   // FAT-LCD zeigt Meldertext (sonst Gruppentext)
+  bool ausbilderZeile = true;  // FAT zeigt WLAN/Funk-Zeile für den Ausbilder
+  String webPin;               // leer = kein PIN für die Web-Oberfläche
+  uint32_t lampentestBis = 0;      // 0 = kein Test; wird in update() beim Ablauf zurückgesetzt
+  uint32_t uePruefBis = 0;         // 0 = kein Prüfimpuls; ÜE prüfen löst nur kurz aus
   uint32_t rueckstellLedBis = 0;   // Nachleuchten der FBF-LED nach Rückstellung an der BMZ
   uint32_t fbfLastSeen = 0;
 
@@ -100,6 +105,7 @@ class Bmz {
   };
   std::vector<Aktiv> aktiv;
 
+  uint32_t configRev = 1;      // erhöht sich bei jeder neuen Konfiguration (Stammdaten im Web neu laden)
   uint32_t revision = 1;       // wird bei jeder Zustandsänderung erhöht
 
   // ---- Lebenszyklus ----
@@ -136,8 +142,10 @@ class Bmz {
   Gruppe*  gruppe(uint16_t mg);
   String   melderText(const Gruppe& g, uint8_t m) const;
   bool     melderAktiv(uint16_t mg, uint8_t m) const;
-  bool     hupenAktiv() const { return !feuer.empty() && !akustikAb; }
-  bool     lampentestAktiv() const { return millis() < lampentestBis; }
+  bool     hupenAktiv() const { return !feuer.empty() && (!akustikAb || hupeFolge); }
+  // Überlaufsicher: lampentestBis wird in update() auf 0 gesetzt, sobald der Test endet
+  bool     rueckstellLedAktiv() const;
+  bool     lampentestAktiv() const { return lampentestBis && (int32_t)(lampentestBis - millis()) > 0; }
   bool     fbfVerbunden() const { return fbfLastSeen && millis() - fbfLastSeen < 4000; }
   uint16_t ledBits() const;
   std::vector<Meldung>& liste(Art a);
@@ -151,11 +159,14 @@ class Bmz {
   void log(const String& text);
   const std::vector<LogEintrag>& protokoll() const { return logBuf; }
 
-  void stateJson(JsonDocument& doc) const;
+  void stateJson(JsonDocument& doc, uint32_t logAb = 0) const;   // kompakter Live-Zustand
+  void stammJson(JsonDocument& doc) const;                       // Gruppen + Szenarien
+  uint32_t logZaehler() const { return logSeq; }
 
  private:
   String configText;
   std::vector<LogEintrag> logBuf;
+  uint32_t logSeq = 0;           // laufende Nummer des letzten Protokolleintrags
   int     aktSzenario = -1;
   uint32_t szenarioStart = 0;
   size_t  aktSchritt = 0;

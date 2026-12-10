@@ -17,9 +17,26 @@ static const char* QUELLE = "Ausbilder";
 
 void fatAnzeigeJson(JsonObject o);  // main.cpp: aktueller Inhalt von LCD und LEDs
 
+// Optionaler PIN (einstellungen.webPin): schützt Befehle und Konfiguration, nicht die Anzeige.
+static bool pinOk() {
+  if (!bmz.webPin.length()) return true;
+  if (server.header("X-Pin") == bmz.webPin) return true;
+  server.send(401, "text/plain", "PIN erforderlich");
+  return false;
+}
+
+static void sendeStamm() {
+  JsonDocument doc;
+  bmz.stammJson(doc);
+  String out;
+  serializeJson(doc, out);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", out);
+}
+
 static void sendeZustand() {
   JsonDocument doc;
-  bmz.stateJson(doc);
+  bmz.stateJson(doc, (uint32_t)server.arg("log").toInt());
   fatAnzeigeJson(doc["fat"].to<JsonObject>());
   String out;
   serializeJson(doc, out);
@@ -33,6 +50,7 @@ static bool argAn(const char* name) {
 }
 
 static void befehl() {
+  if (!pinOk()) return;
   String c = server.arg("c");
   uint16_t mg = server.arg("mg").toInt();
   uint8_t m = server.arg("m").toInt();
@@ -41,7 +59,19 @@ static void befehl() {
   else if (c == "ab") bmz.setAbgeschaltet(mg, argAn("an"), QUELLE);
   else if (c == "st") bmz.setStoerung(mg, argAn("an"), QUELLE);
   else if (c == "sys") bmz.setSystemStoerung(server.arg("text"), argAn("an"), QUELLE);
-  else if (c == "fbf") bmz.fbfBefehl((Proto::Cmd)server.arg("k").toInt(), "FBF per Web");
+  else if (c == "fbf") {
+    // Wie am Gerät: ohne Feuerwehrschlüssel reagiert das Bedienfeld nicht
+    if (!bmz.fbfVerbunden()) {
+      server.send(409, "text/plain", "FBF nicht verbunden");
+      return;
+    }
+    if (bmz.schluesselNoetig && !bmz.fbfAufgeschlossen) {
+      server.send(409, "text/plain", "FBF gesperrt - Feuerwehrschlüssel am FBF drehen (1 s halten)");
+      return;
+    }
+    bmz.fbfBefehl((Proto::Cmd)server.arg("k").toInt(), "FBF per Web");
+  }
+  else if (c == "zeile") { bmz.ausbilderZeile = argAn("an"); bmz.revision++; }
   else if (c == "reset") bmz.rueckstellen("Betreiber an der BMZ");
   else if (c == "ruhig") bmz.melderBeruhigt(mg, m);
   else if (c == "kaltstart") bmz.kaltstart();
@@ -68,11 +98,13 @@ static void befehl() {
 }
 
 static void konfigLesen() {
+  if (!pinOk()) return;
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", bmz.configJson());
 }
 
 static void konfigSchreiben() {
+  if (!pinOk()) return;
   String body = server.arg("plain");
   String fehler;
   if (bmz.saveConfig(body, fehler)) server.send(200, "text/plain", "Gespeichert");
@@ -80,11 +112,13 @@ static void konfigSchreiben() {
 }
 
 static void konfigStandard() {
+  if (!pinOk()) return;
   bmz.restoreDefaultConfig();
   server.send(200, "text/plain", "Standard wiederhergestellt");
 }
 
 static void neustart() {
+  if (!pinOk()) return;
   server.send(200, "text/plain", "Neustart");
   delay(300);
   ESP.restart();
@@ -109,7 +143,10 @@ void webBegin(const String& ssid, const String& pass) {
   if (MDNS.begin("fatbox")) MDNS.addService("http", "tcp", 80);
 
   server.on("/", HTTP_GET, startseite);
+  static const char* HEADER[] = {"X-Pin"};
+  server.collectHeaders(HEADER, 1);
   server.on("/api/state", HTTP_GET, sendeZustand);
+  server.on("/api/stamm", HTTP_GET, sendeStamm);
   server.on("/api/cmd", HTTP_POST, befehl);
   server.on("/api/config", HTTP_GET, konfigLesen);
   server.on("/api/config", HTTP_POST, konfigSchreiben);

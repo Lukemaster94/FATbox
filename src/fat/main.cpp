@@ -33,11 +33,11 @@ static void sendeZustand() {
   if (bmz.hupenAktiv()) f |= FLAG_HUPEN;
   if (bmz.hupenStumm) f |= FLAG_HUPEN_STUMM;
   if (bmz.schluesselNoetig) f |= FLAG_SCHLUESSEL;
+  if (bmz.lampentestAktiv()) f |= FLAG_LAMPENTEST;
   p.flags = f;
   p.volume = bmz.lautstaerke;
   p.ackSeq = ackSeq;
   p.feuerAnzahl = bmz.feuer.size();
-  strncpy(p.objekt, Ui::ascii(bmz.objekt).c_str(), sizeof(p.objekt) - 1);
   Link::send(&p, sizeof(p));
   lastStateSent = millis();
   lastSentRev = bmz.revision;
@@ -266,6 +266,13 @@ static String kopfzeile(const Meldung& m) {
   return rechtsbuendig(buf, zustand);
 }
 
+// Zweite Zeile einer Meldung: Meldertext (Einbauort), sonst Gruppentext.
+// Mit einstellungen.fatText = "gruppe" immer der Gruppentext.
+static String zusatzText(const Meldung& m) {
+  if (bmz.fatMelderText && m.text2.length()) return lcdText(m.text2);
+  return lcdText(m.text1);
+}
+
 static void lcdMeldungen(String z[4]) {
   Ebene e = ebene();
   if (e == E_NORMAL) {
@@ -299,10 +306,10 @@ static void lcdMeldungen(String z[4]) {
   if (idx > (int)n - 2) idx = max(0, (int)n - 2);
   const Meldung& oben = v[n == 1 ? 0 : idx];
   z[0] = kopfzeile(oben);
-  z[1] = lcdText(oben.text1);
+  z[1] = zusatzText(oben);
   if (n >= 2) {
     z[2] = kopfzeile(v[n - 1]);
-    z[3] = lcdText(v[n - 1].text1);
+    z[3] = zusatzText(v[n - 1]);
   } else {
     z[2] = "";
     z[3] = "";
@@ -435,6 +442,13 @@ static void zeichneTasten(bool erzwingen = false) {
 
 // Ausbilder-Zeile ganz unten (nicht Teil eines echten FAT)
 static void zeichneAusbilderZeile() {
+  static bool warSichtbar = true;
+  if (!bmz.ausbilderZeile) {
+    if (warSichtbar) tft.fillRect(0, 214, SCREEN_W, 26, TFT_BLACK);
+    warSichtbar = false;
+    return;
+  }
+  warSichtbar = true;
   tft.fillRect(0, 214, SCREEN_W, 26, TFT_BLACK);
   tft.setTextFont(1);
   tft.setTextDatum(TL_DATUM);
@@ -668,7 +682,7 @@ void loop() {
   bmz.update();
   beiBeruehrung(Screen::poll());
 
-  if (testLaeuft && now > testBis && gedrueckt != TK_SUMMER) testLaeuft = false;
+  if (testLaeuft && (int32_t)(now - testBis) > 0 && gedrueckt != TK_SUMMER) testLaeuft = false;
 
   bool aenderung = false;
   if (bmz.revision != gezeichnetRev) {
@@ -701,6 +715,7 @@ void loop() {
     zeichneLcd();
     zeichneLeds();
     zeichneTasten();
+    zeichneAusbilderZeile();
   } else {
     static Ebene eIst = E_NORMAL;
     static int iIst = 0;

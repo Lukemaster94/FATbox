@@ -205,4 +205,14 @@ docs/img/             Screenshots
 - Tag-/Nachtbetrieb mit Erkundungszeit (Verzögerung der ÜE)
 - Freischaltelement (FSE) und Feuerwehr-Schlüsseldepot (FSD) als weitere Station
 - Laufkarten-Anzeige als Bild
-- Echte Umlaute auf dem Display (Smooth Fonts)
+
+## Neu in 1.2 (Details)
+
+- **Einstellungen** im Konfig-JSON unter `einstellungen`: `fatText` (`"melder"` = Meldertext in Zeile 2 des FAT, `"gruppe"` = Gruppentext), `ausbilderZeile` (WLAN-/Funk-Statuszeile am FAT ein/aus, auch per Schalter im Live-Tab) und `webPin` (optionale PIN für alle Schreib-Zugriffe der Web-Oberfläche; leer = aus).
+- **ÜE prüfen** ist ein Impuls von ca. 4 s und rastet nicht mehr ein.
+- **„Akustische Signale ab“** bleibt eingerastet; eine Folgemeldung löst die Hupe erneut aus.
+- Web-Klicks auf FBF-Tasten beachten die Tastensperre (Feuerwehrschlüssel nötig).
+- Szenarien werden beim Speichern der Konfig geprüft (Aktionen, MG, Melder); fehlerhafte Konfigurationen werden mit Zeilenangabe abgelehnt.
+- Die Web-API ist geteilt: `/api/state` (klein, mit Log-Delta) und `/api/stamm` (Gruppen/Szenarien).
+- **Protokollversion 2:** nach dem Update **beide** Geräte (fat und fbf) neu flashen.
+- Hinweis: Das Projekt ist auf `espressif32@6.9.0` (Arduino 2.0.x) festgenagelt. Bei einem Wechsel auf 3.x ändern sich u. a. `ledcSetup`/`ledcAttachPin` (→ `ledcAttach`) und die Signatur des ESP-NOW-Empfangs-Callbacks (`esp_now_recv_cb_t`).
