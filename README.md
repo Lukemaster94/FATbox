@@ -195,6 +195,7 @@ docs/img/             Screenshots
 |---------|--------|
 | Touch trifft daneben | Beim Start Bildschirm berühren → kalibrieren |
 | Farben invertiert (weiß statt schwarz, cyan statt rot) | Beim Startbild berühren → kalibrieren → Farbtest „NEIN“ (wird gespeichert) |
+| FBF-Bild steht auf dem Kopf (oder FAT) | `FATBOX_ROTATION` in `platformio.ini` (1 = normal, 3 = 180° gedreht) beim jeweiligen Gerät anpassen, neu flashen; die Touch-Kalibrierung wird automatisch umgerechnet |
 | Bild komplett gestört | `fat_st7789` / `fbf_st7789` flashen |
 | FBF zeigt „KEINE BMZ“ | FAT eingeschaltet? Gleiche `FATBOX_NET_ID`/`FATBOX_CHANNEL` in beiden Builds? |
 | Kein Ton | Lautsprecher an **SPEAK**, Lautstärke und „stumm“ in der Web-Oberfläche prüfen |
