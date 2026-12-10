@@ -153,6 +153,14 @@ static constexpr uint32_t TOUCH_LOSLASSEN_MS = 120;
 static uint32_t downSince = 0, lastPoll = 0, lastTouch = 0;
 static int16_t  lastX = 0, lastY = 0;
 
+// Bildlage: 1 = Standard, 3 = um 180 Grad gedreht (z. B. FBF im Gehäuse, damit die
+// USB-Buchse zur Seitenwand zeigt). Der Touch-Controller bleibt immer in Lage 1, die
+// Kalibrierung bildet Rohwerte direkt auf Bildschirmkoordinaten ab.
+#ifndef FATBOX_ROTATION
+#define FATBOX_ROTATION 1
+#endif
+static_assert(FATBOX_ROTATION == 1 || FATBOX_ROTATION == 3, "FATBOX_ROTATION muss 1 oder 3 sein");
+
 static void loadCalibration() {
   Preferences p;
   p.begin("fatbox", true);
@@ -163,7 +171,15 @@ static void loadCalibration() {
     calY1 = p.getShort("cy1", calY1);
     Serial.printf("[touch] Kalibrierung geladen: x %d..%d  y %d..%d\n", calX0, calX1, calY0, calY1);
   }
+  // Kalibrierung stammt aus der anderen Bildlage (oder von vor dieser Einstellung = Lage 1):
+  // um 180 Grad gedreht heißt beide Achsen gespiegelt.
+  uint8_t calRot = p.getUChar("crot", 1);
   p.end();
+  if (calRot != FATBOX_ROTATION) {
+    int16_t t = calX0; calX0 = calX1; calX1 = t;
+    t = calY0; calY0 = calY1; calY1 = t;
+    Serial.printf("[touch] Kalibrierung auf Bildlage %d umgerechnet\n", FATBOX_ROTATION);
+  }
 }
 
 // Farbinvertierung: manche CYD-Panels zeigen die Farben vertauscht (weiß statt schwarz).
@@ -213,6 +229,7 @@ static void saveCalibration() {
   p.putShort("cx1", calX1);
   p.putShort("cy0", calY0);
   p.putShort("cy1", calY1);
+  p.putUChar("crot", FATBOX_ROTATION);
   p.end();
 }
 
@@ -372,7 +389,7 @@ static void zeigeAbsturz() {
 
 void begin(const char* title, const char* subtitle) {
   tft.init();
-  tft.setRotation(1);
+  tft.setRotation(FATBOX_ROTATION);
   applyGamma();
   loadInversion();
   applyInversion();
@@ -384,7 +401,7 @@ void begin(const char* title, const char* subtitle) {
 
   touchSpi.begin(PIN_TOUCH_CLK, PIN_TOUCH_MISO, PIN_TOUCH_MOSI, PIN_TOUCH_CS);
   ts.begin(touchSpi);
-  ts.setRotation(1);
+  ts.setRotation(1);  // bewusst fest, siehe FATBOX_ROTATION
   loadCalibration();
   pinMode(PIN_BOOT, INPUT_PULLUP);
 
