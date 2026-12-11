@@ -97,12 +97,12 @@ Serielle Ausgabe (Ereignisprotokoll in Echtzeit): `pio device monitor -e fat`
 
 ### Ausbilder-Web-Oberfläche
 
-- **Live:** Spiegel von FAT-Display (erste/letzte Meldung, LEDs) und FBF – die FBF-Tasten lassen sich von hier auch bedienen. Dazu *An der BMZ rückstellen* (als Betreiber) und *Kaltstart*.
-- **Melder:** jede Meldergruppe mit allen Meldern. Antippen löst aus. Pro Gruppe *Störung*, *Abschalten* und – wenn Melder ausgelöst sind – *Melder zurücksetzen* (Rauch abgezogen / Handfeuermelder getauscht). Die Option „Melder bleibt ausgelöst“ steuert, ob die Rückstellung gelingt.
-- **Szenarien:** vordefinierte Übungsabläufe mit Zeitsteuerung (Start führt vorher einen Kaltstart aus).
-- **Bedienung:** Summer ab, Lampentest FAT + FBF, Rückstellen an der BMZ, Kaltstart, Störungen der Zentrale (Netzausfall, Akku, ÜE-Störung …), Ton stumm schalten und Lautstärke.
-- **Protokoll:** alle Ereignisse mit Uhrzeit und Quelle (FAT, FBF, Ausbilder, Szenario), auch als Textdatei für die Nachbesprechung.
-- **Konfig:** Objekt, Meldergruppen und Szenarien als JSON bearbeiten (wird auf dem Gerät gespeichert).
+- **Kopfleiste & Live-Szenario-Balken:** zeigt Objekt, FBF-Schlüsselstatus, Uhrzeit und einen **1-Tap-Ton-Button** (Alles stumm, FAT-Summer / FBF-Hupen einzeln stumm, Lautstärke). Läuft ein Szenario, erscheint auf allen Tabs eine Steuerleiste mit Countdown zum nächsten Schritt, **Pause/Weiter**, **Schritt vorziehen** und **Stopp**.
+- **Live:** Spiegel von FAT (inkl. bedienbarer Tasten *▲ / ▼*, *Anzeigeebene*, *Summer ab*, *Lampentest*) und FBF (mit sichtbarer Schlüsselsperre), dazu *An der BMZ rückstellen* (Betreiber), *Kaltstart* und aufklappbare *Störungen der Zentrale*.
+- **Melder:** Volltextsuche (Raum, MG, Laufkarte) und Schnellfilter (*Aktiv/Gestört*, *Handfeuermelder*, *EG*, *OG*, *Zwischendecke*). Zeigt pro Melder klar, ob noch Rauch/HFM ansteht (*🔥 steht an*, antippen zum Beruhigen) oder ob die Meldung bereits *✓ rückstellbar* ist.
+- **Szenarien:** vordefinierte Übungsabläufe mit aufklappbarer Schritt-Timeline und Live-Fortschritt.
+- **Protokoll:** farbig gegliedertes Nachbesprechungs-Protokoll mit Filtern (*Alarme*, *Trupp FAT/FBF*, *Störung/Abschaltung*) und `.txt`-Download.
+- **Konfig:** Komfort-Formular für Schnell-Einstellungen (Objekt, FAT-Zeile 2, Schlüsselpflicht, Web-PIN, WLAN), `.json`-Datei-Export/Import sowie der Experten-JSON-Editor für Meldergruppen und Szenarien.
 
 ## Konfiguration
 
@@ -199,6 +199,7 @@ docs/img/             Screenshots
 | Bild komplett gestört | `fat_st7789` / `fbf_st7789` flashen |
 | FBF zeigt „KEINE BMZ“ | FAT eingeschaltet? Gleiche `FATBOX_NET_ID`/`FATBOX_CHANNEL` in beiden Builds? |
 | Kein Ton | Lautsprecher an **SPEAK**, Lautstärke und „stumm“ in der Web-Oberfläche prüfen |
+| Leises Ticken im Lautsprecher in Ruhe | Der CYD-Verstärker (SC8002B) ist dauerhaft aktiv und fängt Funk-Impulse auf; Sendeleistung mit `-DFATBOX_TX_POWER=WIFI_POWER_13dBm` senken oder Serienwiderstand (ca. 47–100 Ω) in die Lautsprecherleitung setzen |
 | Web-Seite lädt nicht | Mobile Daten am Handy ausschalten, http://192.168.4.1 direkt aufrufen |
 
 ## Ideen für später

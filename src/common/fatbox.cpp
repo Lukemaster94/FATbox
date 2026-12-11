@@ -529,7 +529,8 @@ static void output(uint16_t freq) {
     ledcWrite(CH, 0);
     return;
   }
-  ledcWriteTone(CH, freq);
+  // ledcWriteTone würde erst kurz 50 % Duty (Vollpegel) schreiben -> hörbares Knacken.
+  ledcChangeFrequency(CH, freq, 10);
   // Der Tastenklick ist nur ein leiser Hinweiston: kleiner Duty, damit der Stromstoß am
   // gemeinsamen 3,3-V-Pfad (Display, Funk) klein bleibt und nicht knackt/flackert.
   ledcWrite(CH, freq == KLICK_HZ ? max<uint32_t>(2, duty() / 6) : duty());
@@ -569,9 +570,12 @@ static void tonTimerCb(void*) { takt(); }
 #endif
 
 void begin() {
+  dacDisable(PIN_SPEAKER);
+  pinMode(PIN_SPEAKER, OUTPUT);
+  digitalWrite(PIN_SPEAKER, LOW);
   ledcSetup(CH, 2000, 10);
-  ledcAttachPin(PIN_SPEAKER, CH);
   ledcWrite(CH, 0);
+  ledcAttachPin(PIN_SPEAKER, CH);
 #ifndef FATBOX_SIM
   esp_timer_create_args_t a = {};
   a.callback = tonTimerCb;

@@ -16,6 +16,7 @@ static DNSServer dns;
 static const char* QUELLE = "Ausbilder";
 
 void fatAnzeigeJson(JsonObject o);  // main.cpp: aktueller Inhalt von LCD und LEDs
+void fatWebTaste(const String& t);  // main.cpp: Blättern & Anzeigeebene am FAT
 
 // Optionaler PIN (einstellungen.webPin): schützt Befehle und Konfiguration, nicht die Anzeige.
 static bool pinOk() {
@@ -63,6 +64,7 @@ static void befehl() {
   else if (c == "ab") bmz.setAbgeschaltet(mg, argAn("an"), QUELLE);
   else if (c == "st") bmz.setStoerung(mg, argAn("an"), QUELLE);
   else if (c == "sys") bmz.setSystemStoerung(server.arg("text"), argAn("an"), QUELLE);
+  else if (c == "fat") fatWebTaste(server.arg("t"));
   else if (c == "fbf") {
     // Wie am Gerät: ohne Feuerwehrschlüssel reagiert das Bedienfeld nicht
     if (!bmz.fbfVerbunden()) {
@@ -83,6 +85,8 @@ static void befehl() {
   else if (c == "lampentest") bmz.lampentest();
   else if (c == "szen") bmz.startSzenario(server.arg("i").toInt());
   else if (c == "szenstop") bmz.stopSzenario();
+  else if (c == "szenpause") bmz.pauseSzenario(argAn("an"));
+  else if (c == "szennext") bmz.naechsterSzenarioSchritt();
   else if (c == "summerstumm") { bmz.summerStumm = argAn("an"); bmz.revision++; }
   else if (c == "hupenstumm") { bmz.hupenStumm = argAn("an"); bmz.revision++; }
   else if (c == "vol") { bmz.lautstaerke = constrain(server.arg("v").toInt(), 0, 100); bmz.revision++; }

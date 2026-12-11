@@ -198,36 +198,43 @@ static void zeichneAnzeigen() {
   tft.drawFastHLine(6, 78, SCREEN_W - 12, 0xD69A);
 }
 
-static void zeichneTaste(int i) {
+static int16_t tasteGez[6] = {-1, -1, -1, -1, -1, -1};
+
+static void zeichneTaste(int i, bool erzwingen = false) {
   const Taste& t = tasten[i];
   bool pressed = gedrueckt == i;
+  bool schlNoetig = schluesselNoetig();
   bool aktiv = bedienbar() || i == TASTE_SCHLUESSEL;
+  bool ledAn = t.ledBit && (leds() & t.ledBit);
+  int16_t zustand = (pressed ? 1 : 0) | (aktiv ? 2 : 0) | (schlNoetig ? 4 : 0) |
+                    (aufgeschlossen ? 8 : 0) | (ledAn ? 16 : 0);
+  if (!erzwingen && tasteGez[i] == zustand) return;
+  tasteGez[i] = zustand;
+
   uint16_t fg = aktiv ? TFT_BLACK : 0x7BEF;
   uint16_t bg = pressed ? C_TASTE_PR : C_TASTE;
 
   String label = t.label;
-  if (i == TASTE_SCHLUESSEL && !schluesselNoetig()) {
+  if (i == TASTE_SCHLUESSEL && !schlNoetig) {
     label = "Bedienung\nfrei";
     fg = 0x7BEF;
   }
 
-  bool schloss = i == TASTE_SCHLUESSEL && schluesselNoetig();
+  bool schloss = i == TASTE_SCHLUESSEL && schlNoetig;
   bool hatLed = t.ledBit || schloss;
   Rect textR = t.r;
   if (hatLed) {
     textR.x += 26;
     textR.w -= 28;
   }
-  tft.fillRoundRect(t.r.x + 2, t.r.y + 3, t.r.w, t.r.h, 6, C_SCHATTEN);
   tft.fillRoundRect(t.r.x, t.r.y, t.r.w, t.r.h, 6, bg);
   tft.drawRoundRect(t.r.x, t.r.y, t.r.w, t.r.h, 6, 0x4208);
   Ui::drawCentered(textR, label, nullptr, fg, bg);
 
   int16_t lx = t.r.x + 16, ly = t.r.y + t.r.h / 2;
   if (t.ledBit) {
-    bool an = leds() & t.ledBit;
-    if (t.ledRot) Ui::drawLed(lx, ly, 8, Ui::C_RED, Ui::C_RED_DARK, an);
-    else Ui::drawLed(lx, ly, 8, Ui::C_YELLOW, Ui::C_YEL_DARK, an);
+    if (t.ledRot) Ui::drawLed(lx, ly, 8, Ui::C_RED, Ui::C_RED_DARK, ledAn);
+    else Ui::drawLed(lx, ly, 8, Ui::C_YELLOW, Ui::C_YEL_DARK, ledAn);
   } else if (schloss) {
     // Schließzylinder: Schlitz waagerecht = geschlossen, senkrecht = offen
     tft.fillCircle(lx, ly, 10, 0xBDD7);
@@ -238,15 +245,17 @@ static void zeichneTaste(int i) {
   }
 }
 
-static void zeichneTasten() {
-  for (int i = 0; i < 6; i++) zeichneTaste(i);
+static void zeichneTasten(bool erzwingen = false) {
+  for (int i = 0; i < 6; i++) zeichneTaste(i, erzwingen);
 }
 
 static void zeichneAlles() {
   tft.fillScreen(C_GEHAEUSE);
+  for (const auto& t : tasten)
+    tft.fillRoundRect(t.r.x + 2, t.r.y + 3, t.r.w, t.r.h, 6, C_SCHATTEN);
   zeichneTitel();
   zeichneAnzeigen();
-  zeichneTasten();
+  zeichneTasten(true);
   titelNeu = false;
 }
 

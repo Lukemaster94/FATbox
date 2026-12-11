@@ -134,7 +134,10 @@ class Bmz {
   // ---- Szenarien ----
   void startSzenario(int index);
   void stopSzenario();
+  void pauseSzenario(bool pause);
+  void naechsterSzenarioSchritt();
   int  szenarioIndex() const { return aktSzenario; }
+  bool szenarioPausiert() const { return aktSzenario >= 0 && szenarioPause; }
   uint32_t szenarioLaufzeit() const;
   size_t szenarioSchritt() const { return aktSchritt; }
 
@@ -170,6 +173,8 @@ class Bmz {
   int     aktSzenario = -1;
   uint32_t szenarioStart = 0;
   size_t  aktSchritt = 0;
+  bool    szenarioPause = false;
+  uint32_t szenarioPauseSeit = 0;
   struct Wiederausloesung {
     uint16_t mg;
     uint8_t  m;

@@ -49,7 +49,25 @@ server.listen(0, '127.0.0.1', async () => {
   await page.waitForSelector('#grp .card', { state: 'attached' });
   await page.waitForFunction(() => document.getElementById('lcd').textContent.length > 0);
   await page.screenshot({ path: path.join(OUT, 'web_0_live.png'), fullPage: true });
-  for (const [tab, name] of [['melder', 'web_1_melder'], ['szen', 'web_2_szenarien'], ['bed', 'web_3_bedienung'], ['log', 'web_4_protokoll'], ['cfg', 'web_5_konfig']]) {
+
+  // Ton-Popover + Zentralenstörungen aufgeklappt (web_3_bedienung.png)
+  await page.evaluate(() => { document.getElementById('sysDet').open = true; });
+  await page.click('#sndBtn');
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: path.join(OUT, 'web_3_bedienung.png') });
+  await page.click('header h1');
+
+  await page.click('nav button[data-t=melder]');
+  await page.evaluate(() => setMFilter('act'));
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: path.join(OUT, 'web_1_melder.png') });
+
+  await page.click('nav button[data-t=szen]');
+  await page.evaluate(() => { const d = document.querySelector('#szen details'); if (d) d.open = true; });
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: path.join(OUT, 'web_2_szenarien.png') });
+
+  for (const [tab, name] of [['log', 'web_4_protokoll'], ['cfg', 'web_5_konfig']]) {
     await page.click(`nav button[data-t=${tab}]`);
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(OUT, `${name}.png`) });

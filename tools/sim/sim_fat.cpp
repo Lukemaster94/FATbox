@@ -304,10 +304,40 @@ int main(int argc, char** argv) {
     }
   }
   {
+    // Szenario-Pause und 'Nächster Schritt sofort' + FAT-Webtasten
+    bmz.startSzenario(0);
+    lauf(500);
+    check(bmz.feuer.size() == 1 && bmz.szenarioSchritt() == 1, "Szenario Schritt 1 aktiv");
+    bmz.pauseSzenario(true);
+    lauf(70000);
+    check(bmz.szenarioPausiert() && bmz.feuer.size() == 1, "Szenario-Pause hält Zeit und Folgeschritte an");
+    bmz.naechsterSzenarioSchritt();
+    check(bmz.feuer.size() == 2 && bmz.szenarioSchritt() == 2, "Nächster Schritt sofort ausgelöst");
+    bmz.pauseSzenario(false);
+    lauf(65000);
+    check(bmz.feuer.size() == 3 && bmz.szenarioIndex() == -1, "Fortsetzen führt restliche Schritte zeitgerecht aus");
+
+    void fatWebTaste(const String& t);
+    fatWebTaste("ab");
+    JsonDocument df;
+    fatAnzeigeJson(df.to<JsonObject>());
+    check(df["auf"].as<bool>() && !df["ab"].as<bool>(), "FAT-Webtaste 'ab' blättert Meldungen weiter");
+
+    JsonDocument ds1, ds2;
+    bmz.stateJson(ds1, 0);
+    check(ds1["bleibt"].as<JsonArray>().size() == 3, "bleibt-Liste enthält alle anstehenden Melder");
+    bmz.melderBeruhigt(15, 6);
+    bmz.stateJson(ds2, 0);
+    check(ds2["aktiv"].as<JsonArray>().size() == 3 && ds2["bleibt"].as<JsonArray>().size() == 2,
+          "beruhigter Melder verschwindet aus 'bleibt', bleibt bis Rückstellung in 'aktiv'");
+    bmz.kaltstart();
+  }
+  {
     JsonDocument d, st;
     bmz.stateJson(d, 0);
     bmz.stammJson(st);
     check(d["gruppen"].isNull() && !st["gruppen"].isNull(), "Live-Zustand ohne Stammdaten, Stammdaten separat");
+    check(!st["szenarien"][0]["liste"].isNull(), "Stammdaten enthalten Szenario-Timeline");
     JsonDocument d2;
     bmz.stateJson(d2, bmz.logZaehler());
     check(d2["log"].as<JsonArray>().size() == 0, "Protokoll nur als Ergänzung");

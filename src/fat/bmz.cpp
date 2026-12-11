@@ -756,6 +756,7 @@ void Bmz::kaltstart() {
   rueckstellLedBis = 0;
   aktSzenario = -1;
   aktSchritt = 0;
+  szenarioPause = false;
   log("Kaltstart - Anlage im Normalzustand");
   changed();
 }
@@ -769,6 +770,7 @@ void Bmz::startSzenario(int index) {
   aktSzenario = index;
   szenarioStart = millis();
   aktSchritt = 0;
+  szenarioPause = false;
   log("Szenario gestartet: " + szenarien[index].name);
   changed();
   update();
@@ -778,11 +780,47 @@ void Bmz::stopSzenario() {
   if (aktSzenario < 0) return;
   log("Szenario gestoppt: " + szenarien[aktSzenario].name);
   aktSzenario = -1;
+  szenarioPause = false;
+  changed();
+}
+
+void Bmz::pauseSzenario(bool pause) {
+  if (aktSzenario < 0 || szenarioPause == pause) return;
+  if (pause) {
+    szenarioPause = true;
+    szenarioPauseSeit = millis();
+    log("Szenario pausiert: " + szenarien[aktSzenario].name);
+  } else {
+    szenarioStart += (millis() - szenarioPauseSeit);
+    szenarioPause = false;
+    log("Szenario fortgesetzt: " + szenarien[aktSzenario].name);
+  }
+  changed();
+}
+
+void Bmz::naechsterSzenarioSchritt() {
+  if (aktSzenario < 0) return;
+  const Szenario& s = szenarien[aktSzenario];
+  if (aktSchritt >= s.schritte.size()) return;
+  uint32_t zielT = s.schritte[aktSchritt].t;
+  uint32_t ref = szenarioPause ? szenarioPauseSeit : millis();
+  if (zielT * 1000UL > ref - szenarioStart) szenarioStart = ref - zielT * 1000UL;
+  log("Szenario: nächster Schritt vorgezogen (t=" + String((unsigned)zielT) + " s)");
+  while (aktSzenario >= 0 && aktSchritt < s.schritte.size() && s.schritte[aktSchritt].t <= zielT) {
+    fuehreAus(s.schritte[aktSchritt++]);
+  }
+  if (aktSzenario >= 0 && aktSchritt >= s.schritte.size()) {
+    log("Szenario \"" + s.name + "\": alle Schritte ausgeführt");
+    aktSzenario = -1;
+    szenarioPause = false;
+  }
   changed();
 }
 
 uint32_t Bmz::szenarioLaufzeit() const {
-  return aktSzenario >= 0 ? (millis() - szenarioStart) / 1000 : 0;
+  if (aktSzenario < 0) return 0;
+  uint32_t ref = szenarioPause ? szenarioPauseSeit : millis();
+  return (ref - szenarioStart) / 1000;
 }
 
 void Bmz::fuehreAus(const Schritt& s) {
@@ -851,7 +889,7 @@ void Bmz::update() {
     }
   }
 
-  if (aktSzenario >= 0) {
+  if (aktSzenario >= 0 && !szenarioPause) {
     const Szenario& s = szenarien[aktSzenario];
     uint32_t el = (now - szenarioStart) / 1000;
     while (aktSzenario >= 0 && aktSchritt < s.schritte.size() && s.schritte[aktSchritt].t <= el) {
@@ -860,6 +898,7 @@ void Bmz::update() {
     if (aktSzenario >= 0 && aktSchritt >= s.schritte.size()) {
       log("Szenario \"" + s.name + "\": alle Schritte ausgeführt");
       aktSzenario = -1;
+      szenarioPause = false;
       changed();
     }
   }
@@ -956,13 +995,23 @@ void Bmz::stateJson(JsonDocument& doc, uint32_t logAb) const {
     if (g.stoerung) st.add(g.mg);
   }
   JsonArray ak = doc["aktiv"].to<JsonArray>();
-  for (auto& x : aktiv) ak.add(String(x.mg) + "/" + String(x.m));
-  for (auto& x : wieder) ak.add(String(x.mg) + "/" + String(x.m));
+  JsonArray bl = doc["bleibt"].to<JsonArray>();
+  for (auto& x : aktiv) {
+    String id = String(x.mg) + "/" + String(x.m);
+    ak.add(id);
+    if (x.bleibt) bl.add(id);
+  }
+  for (auto& x : wieder) {
+    String id = String(x.mg) + "/" + String(x.m);
+    ak.add(id);
+    bl.add(id);
+  }
 
   JsonObject sz = doc["szenario"].to<JsonObject>();
   sz["index"] = aktSzenario;
   sz["laufzeit"] = szenarioLaufzeit();
   sz["schritt"] = aktSchritt;
+  sz["pause"] = szenarioPause;
 
   // Protokoll nur als Ergänzung zu dem, was die Seite schon hat
   if (logAb > logSeq) logAb = 0;  // Gerät wurde neu gestartet
@@ -1002,5 +1051,16 @@ void Bmz::stammJson(JsonDocument& doc) const {
     o["beschreibung"] = sz.beschreibung;
     o["dauer"] = sz.schritte.empty() ? 0 : sz.schritte.back().t;
     o["schritte"] = sz.schritte.size();
+    JsonArray sta = o["liste"].to<JsonArray>();
+    for (auto& st : sz.schritte) {
+      JsonObject so = sta.add<JsonObject>();
+      so["t"] = st.t;
+      so["a"] = st.aktion;
+      if (st.mg) so["mg"] = st.mg;
+      if (st.m && (st.aktion == "alarm" || st.aktion == "loeschanlage" || st.aktion == "melder_aus"))
+        so["m"] = st.m;
+      if (!st.bleibt && (st.aktion == "alarm" || st.aktion == "loeschanlage")) so["b"] = 0;
+      if (st.text.length()) so["txt"] = st.text;
+    }
   }
 }

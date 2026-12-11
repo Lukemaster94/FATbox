@@ -380,7 +380,6 @@ static void zeichneLedBeschriftung() {
 }
 
 static void taste(const Rect& r, bool pressed) {
-  tft.fillRoundRect(r.x + 2, r.y + 3, r.w, r.h, 6, C_HAUS_DUN);  // Schatten
   tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, pressed ? C_TASTE_PR : C_TASTE);
   tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, 0x4208);
 }
@@ -481,6 +480,8 @@ static void zeichneGehaeuse() {
   tft.setTextColor(TFT_WHITE, C_HAUS);
   tft.setTextDatum(TC_DATUM);
   tft.drawString("weitere Meldungen", (T_AUF.x + T_AB.x + T_AB.w) / 2, 200);
+  for (const Rect* r : {&T_AUF, &T_AB, &T_EBENE, &T_SUMMER})
+    tft.fillRoundRect(r->x + 2, r->y + 3, r->w, r->h, 6, C_HAUS_DUN);
 }
 
 static void zeichneAlles() {
@@ -615,7 +616,18 @@ void fatAnzeigeJson(JsonObject o) {
   size_t n = anzahl(e);
   o["auf"] = test || (n > 2 && idx > 0);
   o["ab"] = test || (n > 2 && idx < (int)n - 2);
+  o["ebeneAktiv"] = !bmz.stoerungen.empty() || !bmz.abschaltungen.empty();
   o["summer"] = !bmz.summerAb && !bmz.feuer.empty();
+}
+
+void fatWebTaste(const String& t) {
+  letzteBedienung = millis();
+  Ebene e = ebene();
+  size_t n = anzahl(e);
+  if (t == "auf" && n > 2 && idx > 0) idx--;
+  else if (t == "ab" && n > 2 && idx < (int)n - 2) idx++;
+  else if (t == "ebene") naechsteEbene();
+  bmz.revision++;
 }
 
 #ifdef FATBOX_SIM

@@ -41,6 +41,8 @@ inline double ledcSetup(uint8_t, double f, uint8_t) { return f; }
 inline void ledcAttachPin(uint8_t, uint8_t) {}
 inline void ledcWrite(uint8_t, uint32_t) {}
 inline double ledcWriteTone(uint8_t, double f) { return f; }
+inline uint32_t ledcChangeFrequency(uint8_t, uint32_t f, uint8_t) { return f; }
+inline void dacDisable(uint8_t) {}
 uint32_t esp_random();
 
 // ---- String ----
