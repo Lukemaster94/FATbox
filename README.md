@@ -1,246 +1,498 @@
 # FATbox
 
-**BMA-Simulator für die Feuerwehr-Ausbildung auf zwei „Cheap Yellow Displays“ (ESP32-2432S028).**
+**Brandmeldeanlagen-Simulator für die Feuerwehr-Ausbildung auf zwei günstigen Touch-Displays (ESP32 „Cheap Yellow Display“).**
 
-FATbox bildet die Feuerwehr-Peripherie einer Brandmeldeanlage nach:
+FATbox bildet eine Brandmeldeanlage realistisch zum Anfassen nach – **ohne Löten, ohne App-Installation und ohne bestehendes WLAN**:
 
-| CYD | Rolle | Inhalt |
-|-----|-------|--------|
-| **CYD 1** | **FAT + Zentrale** | Feuerwehr-Anzeigetableau nach DIN 14662 (LCD 4 × 20 mit erster/letzter Meldung, Sammel-LEDs, weitere Meldungen, Anzeigeebene, Summer ab / Test), simulierte BMZ, WLAN-Hotspot mit Ausbilder-Web-Oberfläche |
-| **CYD 2** | **FBF** | Feuerwehr-Bedienfeld nach DIN 14661: ÜE ab, ÜE prüfen, Akustische Signale ab, Brandfallsteuerungen ab, BMZ rückstellen, Feuerwehrschlüssel; Lautsprecher spielt die Hausalarm-Hupen, RGB-LED als Blitzleuchte |
+| Gerät | Aufgabe | Was steckt drin? |
+|-------|---------|------------------|
+| **Display 1** | **FAT + Zentrale** | Feuerwehr-Anzeigetableau nach DIN 14662 (4 × 20-Zeichen-LCD, Sammel-LEDs, Blättern, Anzeigeebene, Summer ab / Test) + simulierte BMZ + eigenes WLAN |
+| **Display 2** | **FBF** | Feuerwehr-Bedienfeld nach DIN 14661 (Feuerwehrschlüssel, ÜE ab/prüfen, Akustik ab, Brandfallsteuerungen ab, BMZ rückstellen, Hausalarm-Hupen & Blitzleuchte) |
+| **Handy / Tablet** | **Ausbilder-Steuerung** | Läuft direkt im Browser: Melder auslösen, Störungen setzen, Übungsszenarien starten/bauen und das Protokoll zur Nachbesprechung exportieren |
 
-Der Ausbilder steuert alles vom Handy aus: Melder auslösen, Störungen und Abschaltungen setzen, fertige Übungsszenarien starten und danach das Ereignisprotokoll für die Nachbesprechung herunterladen.
-
-| FAT – erste/letzte Meldung | FAT – weitere Meldungen | FBF |
-|:---:|:---:|:---:|
-| ![FAT Erstmeldung](docs/img/fat_2_erstmeldung.png) | ![FAT Folgemeldung](docs/img/fat_4_folgemeldung.png) | ![FBF](docs/img/fbf_2_feuer_akustik_ab.png) |
-| **FAT – Normalanzeige** | **FAT – Anzeigeebene Störung** | **FBF – gesperrt** |
-| ![FAT Normal](docs/img/fat_1_normal.png) | ![FAT Störung](docs/img/fat_5_stoerung.png) | ![FBF gesperrt](docs/img/fbf_1_gesperrt.png) |
-
-<p align="center"><img src="docs/img/web_0_live.png" width="200" alt="Live-Ansicht"> <img src="docs/img/web_1_melder.png" width="200" alt="Melder"> <img src="docs/img/web_2_szenarien.png" width="200" alt="Szenarien"> <img src="docs/img/web_3_bedienung.png" width="200" alt="Bedienung"></p>
-
-*(Bilder aus dem PC-Simulator, siehe unten.)*
-
-> ⚠️ Nur für Ausbildungszwecke. Kein Ersatz für echte Anlagen und keine normgerechte Nachbildung bestimmter Hersteller. Die Darstellung orientiert sich an DIN 14661 (FBF) und DIN 14662 (FAT).
+> [!CAUTION]
+> **Nur für Ausbildungszwecke!** FATbox ist ein Trainingssimulator (orientiert an DIN 14661 und DIN 14662), kein Ersatz für echte Anlagen und darf niemals zur Branderkennung oder Alarmierung im Ernstfall eingesetzt werden.
 
 ---
 
-## Hardware
+### So sieht es aus – die beiden Displays (FAT & FBF)
 
-- 2 × ESP32-2432S028 / ESP32-2432S028R („CYD“, 2,8″, ILI9341, resistiver Touch XPT2046)
-- optional 2 × kleiner Lautsprecher 8 Ω (0,5–2 W) am Anschluss **SPEAK** (JST 1,25 mm, 2-polig)
-  - FAT: Summer des Anzeigetableaus
-  - FBF: Hupen / akustische Signale (Einheitliches Notfallsignal nach DIN 33404-3)
-- USB-Netzteil oder Powerbank je Gerät
+| FAT – Erstmeldung | FAT – weitere Meldungen | FBF – im Einsatz |
+|:---:|:---:|:---:|
+| ![FAT Erstmeldung](docs/img/fat_2_erstmeldung.png) | ![FAT Folgemeldung](docs/img/fat_4_folgemeldung.png) | ![FBF im Einsatz](docs/img/fbf_2_feuer_akustik_ab.png) |
+| **FAT – Normalanzeige** | **FAT – Anzeigeebene Störung** | **FBF – abgeschlossen** |
+| ![FAT Normal](docs/img/fat_1_normal.png) | ![FAT Störung](docs/img/fat_5_stoerung.png) | ![FBF gesperrt](docs/img/fbf_1_gesperrt.png) |
 
-Die beiden Geräte funken direkt per **ESP-NOW** miteinander, es wird kein externes WLAN gebraucht.
+### So sieht es aus – Ausbilder-Oberfläche am Smartphone
 
-> CYD-Varianten mit **zwei USB-Buchsen** (Micro-USB + USB-C, „CYD2USB“) haben meist einen ST7789-Controller. Sind nur die Farben invertiert (weißer statt schwarzer Hintergrund), reicht der **Farbtest**: beim Startbild Bildschirm berühren, kalibrieren, dann beim Farbtest „NEIN“ tippen. Ist das Bild komplett gestört, die Umgebungen `fat_st7789` / `fbf_st7789` verwenden.
+| 1. Live-Spiegel von FAT & FBF | 2. Melder suchen & auslösen | 3. Fertige Szenarien starten |
+|:---:|:---:|:---:|
+| <img src="docs/img/web_0_live.png" width="245" alt="Live-Ansicht"> | <img src="docs/img/web_1_melder.png" width="245" alt="Melder-Tab"> | <img src="docs/img/web_2_szenarien.png" width="245" alt="Szenarien-Tab"> |
+| **4. Szenarien-Baukasten (ohne Code)** | **5. Protokoll mit Einsatzzeiten** | **6. Vorlagen & eigene Profile** |
+| <img src="docs/img/web_6_baukasten.png" width="245" alt="Szenarien-Baukasten"> | <img src="docs/img/web_4_protokoll.png" width="245" alt="Protokoll-Tab"> | <img src="docs/img/web_5_konfig.png" width="245" alt="Konfig-Tab"> |
 
-## Flashen
+*(Alle Bilder stammen direkt aus dem eingebauten PC-Simulator der aktuellen Version `v1.3.0`.)*
 
-### Option A: Direkt im Browser (Web-Flasher, ohne Installation)
+---
 
-Mit **Chrome** oder **Microsoft Edge** lassen sich beide CYDs direkt per USB-Kabel über die [Web-Flasher-Seite](https://lukemaster94.github.io/FATbox/) bespielen (sobald GitHub Pages unter *Settings → Pages → Source: GitHub Actions* aktiv ist; alternativ das CI-Artefakt `fatbox-webflasher` aus GitHub Actions entpacken und z. B. per `python3 -m http.server` lokal aufrufen). Dort können **Rolle** (`FAT` / `FBF`), **Display-Treiber** (`ILI9341` / `ST7789`) und **Einbaulage** (`Normal` / `180° gedreht`) einfach ausgewählt werden – bei Updates bleiben Touch-Kalibrierung und gespeicherte Objekte erhalten.
+## Inhalt
 
-### Option B: Über PlatformIO (VS Code / CLI)
+**Teil 1 – Für Einsteiger & Ausbilder (ohne Vorkenntnisse)**
+1. [Was brauche ich? (Einkaufsliste)](#1-was-brauche-ich-einkaufsliste)
+2. [Schnellstart in 3 Schritten (ohne Software-Installation)](#2-schnellstart-in-3-schritten-ohne-software-installation)
+3. [Bedienung im Übungsbetrieb](#3-bedienung-im-übungsbetrieb)
+4. [Eingebaute Übungsobjekte & eigene Szenarien erstellen](#4-eingebaute-übungsobjekte--eigene-szenarien-erstellen)
+5. [Schnelle Hilfe & häufige Fragen (FAQ)](#5-schnelle-hilfe--häufige-fragen-faq)
 
-Voraussetzung: [VS Code](https://code.visualstudio.com/) mit der Erweiterung **PlatformIO**, oder die PlatformIO-CLI.
+**Teil 2 – Für Fortgeschrittene, Bastler & Entwickler**
+6. [Flashen & Anpassen über PlatformIO (8 Varianten)](#6-flashen--anpassen-über-platformio-8-varianten)
+7. [JSON-Konfigurationsformat & alle 13 Szenario-Aktionen](#7-json-konfigurationsformat--alle-13-szenario-aktionen)
+8. [Unter der Haube: Architektur, Pins, Funkprotokoll & Web-API](#8-unter-der-haube-architektur-pins-funkprotokoll--web-api)
+9. [PC-Simulator, Web-Flasher & Projektstruktur](#9-pc-simulator-web-flasher--projektstruktur)
+10. [Versionshistorie & Lizenz](#10-versionshistorie--lizenz)
+
+---
+
+# Teil 1 – Für Einsteiger & Ausbilder
+
+Du brauchst **keine Programmierkenntnisse** und musst **keine Entwicklungsumgebung installieren**, um eine FATbox betriebsbereit zu machen.
+
+## 1. Was brauche ich? (Einkaufsliste)
+
+| Teil | Stück | Worauf achten? |
+|------|:-----:|----------------|
+| **2,8″-ESP32-Display („Cheap Yellow Display / CYD“)** | **2×** | Modell **ESP32-2432S028R** (mit resistivem Touch). Es gibt zwei verbreitete Platinen-Varianten:<br>• **1× Micro-USB-Buchse** → Standard-Variante (*ILI9341*)<br>• **2× USB-Buchsen** (Micro-USB + USB-C, oft „CYD2USB“) → meist *ST7789*-Treiber |
+| **Mini-Lautsprecher 8 Ω (0,5–2 W)** *(optional)* | **2×** | Am besten fertig mit kleinem **JST 1,25 mm 2-Pin-Stecker** kaufen – dann wird er einfach an der Buchse **SPEAK** auf der Rückseite eingesteckt (**kein Löten**). Display 1 spielt den FAT-Summer, Display 2 die Hausalarm-Hupen. |
+| **USB-Netzteil oder Powerbank** | **2×** | Für den mobilen Übungsbetrieb ohne Steckdose reichen zwei kleine USB-Powerbanks. |
+| **USB-Datenkabel** *(für das einmalige Bespielen am PC)* | **1×** | Wichtig: Ein echtes **Datenkabel** verwenden (viele beigelegte Kabel von Powerbanks können nur laden!). |
+
+> [!TIP]
+> Beide Displays funken direkt über **ESP-NOW** miteinander. Du brauchst im Einsatz **kein Gebäude-WLAN**, keinen Router und keine SIM-Karte.
+
+---
+
+## 2. Schnellstart in 3 Schritten (ohne Software-Installation)
+
+### Schritt 1: Firmware direkt im Browser aufspielen (Web-Flasher)
+
+Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Edge** (Windows, macOS oder Linux) direkt per USB-Kabel auf:
+
+1. Öffne die **[FATbox Web-Flasher-Seite](https://lukemaster94.github.io/FATbox/)** *(siehe Hinweis unten, falls dein Fork privat ist)*.
+2. Schließe das **erste Display** per USB-Datenkabel an den PC an.
+3. Wähle **CYD 1: FAT + Zentrale + Web-UI**, die passende **Display-Variante** (`Standard-CYD ILI9341` bei 1× Micro-USB, sonst ggf. `ST7789`) und die gewünschte **Einbaulage** (`Normal` ist Standard für das FAT).
+4. Klicke auf **Jetzt flashen** und wähle im Browser-Popup den seriellen Port (z. B. `USB-SERIAL CH340` oder `CP2102`).
+5. Schließe danach das **zweite Display** an, wähle **CYD 2: Feuerwehr-Bedienfeld (FBF)** und als Einbaulage je nach Gehäuse (`180° gedreht` für gängige FBF-Gehäuse mit rechts liegender USB-Buchse oder `Normal`) und flashe es ebenfalls.
+
+<p align="center">
+  <img src="docs/img/web_flasher.png" width="660" alt="FATbox Web-Flasher im Browser">
+</p>
+
+> [!NOTE]
+> **Tipp für spätere Updates:** Lasse im Installationsdialog den Haken *„Erase device / Gerät löschen“* **aus** – dann bleiben deine Touch-Kalibrierung, dein WLAN-Passwort und selbst gespeicherte Übungsobjekte erhalten. Nur bei einem fabrikneuen Board empfiehlt sich einmaliges Löschen.
+>
+> **Falls der Online-Link noch nicht aktiv ist:** Bei einem privaten Repository setzt GitHub Pages GitHub Pro voraus; bei einem öffentlichen Repo reicht einmalig *Settings → Pages → Build and deployment → Source: GitHub Actions*. Alternativ kannst du in [GitHub Actions](https://github.com/Lukemaster94/FATbox/actions) beim letzten Lauf das fertige Paket **`fatbox-webflasher`** herunterladen, entpacken und im Ordner per `python3 -m http.server 8000` lokal auf `http://localhost:8000` öffnen.
+
+### Schritt 2: Einschalten, kalibrieren & Funktest
+
+1. Beide Displays mit Strom versorgen. Nach dem Startbild erscheinen FAT und FBF – das FBF zeigt oben rechts grün **in Betrieb**, sobald es die Zentrale empfängt (dauert meist unter 2 Sekunden).
+2. **Touch kalibrieren & Farbtest (beim ersten Start empfohlen):** Tippe während des roten Startbildschirms kurz auf das Display (oder drücke die `BOOT`-Taste). Tippe nacheinander auf die beiden gelben Kreuze. Danach erscheint der Farbtest:
+   - Siehst du oben schwarzen Hintergrund, links **grün** und rechts **rot**? Tippe **JA**.
+   - Sind die Farben vertauscht (weißer Hintergrund, grün/rot falsch)? Tippe **NEIN**, bis es passt. Beides wird dauerhaft auf dem jeweiligen Gerät gespeichert.
+
+<p align="center">
+  <img src="docs/img/fat_6_anzeigentest.png" width="260" alt="FAT Anzeigentest">
+</p>
+
+*(Die Taste **Summer ab / Test** am FAT ≥ 5 s gedrückt halten startet den gewohnten Anzeigentest für LCD, alle LEDs und Summer.)*
+
+### Schritt 3: Handy verbinden & erste Übung starten
+
+1. Öffne am Smartphone oder Tablet die WLAN-Einstellungen und verbinde dich mit **`FATbox-XXXX`** (Standard-Passwort: **`feuerwehr112`**).
+2. Die Ausbilder-Oberfläche öffnet sich meist automatisch (Captive Portal). Falls nicht: im Browser **`http://192.168.4.1`** oder **`http://fatbox.local`** eingeben.
+   *(Tipp bei Android/iOS: Wenn die Seite nicht lädt, kurz „Mobile Daten“ ausschalten oder den Hinweis „Mit diesem WLAN verbunden bleiben“ bestätigen.)*
+3. Sobald die Seite geöffnet ist, übernimmt die FATbox automatisch die genaue Uhrzeit deines Handys.
+4. Wähle im Tab **Szenarien** ein Beispiel (z. B. *Küchenbrand Küche/Forschung* oder *Täuschungsalarm Sekretariat*) und tippe auf **Start** – schon läuft die Übung auf beiden Displays.
+
+---
+
+## 3. Bedienung im Übungsbetrieb
+
+### FAT – Feuerwehr-Anzeigetableau (Display 1, nach DIN 14662)
+
+- **LCD-Anzeige (4 × 20 Zeichen):** Oben steht immer die zeitlich **erste** Meldung, unten die **letzte** Meldung, jeweils zweizeilig: Meldergruppe/Melder + Typ (`RM`, `WM`, `FM`, `HFM`, `LA`) + `Feuer` sowie darunter der Einbauort (Zeile 2 lässt sich in den Einstellungen zwischen Meldertext und Gruppentext umschalten). Im Ruhezustand siehst du Objektname, Datum/Uhrzeit und einen laufenden Unterstrich als Lebenszeichen.
+- **Sammel-LEDs** *Betrieb* (grün), *Alarm* (rot), *Störung* (gelb), *Abschaltung* (gelb):
+  - **Dauerlicht** = Diese Ebene wird gerade im LCD angezeigt.
+  - **Blinkend** = Es liegen Meldungen auf einer anderen Ebene vor (z. B. eine Störung während ein Brand ansteht, oder eine Störung im Normalbetrieb).
+- **weitere Meldungen ▲ / ▼:** Blättert durch die oberen Meldungen. Die zuletzt eingelaufene Meldung bleibt dabei unten fest stehen. Die gelbe LED in der Taste zeigt an, dass es in dieser Richtung noch weitere Meldungen gibt.
+- **Anzeigeebene:** Schaltet zwischen *Alarm*, *Störung* und *Abschaltung* um (sofern Störungen oder Abschaltungen anliegen). **Wichtig für die Ausbildung:** Störungen und Abschaltungen stehen wie in echt **nicht** automatisch im Display – erst die blinkende gelbe LED und ein Druck auf *Anzeigeebene* zeigen sie an!
+- **Summer ab / Test:**
+  - **Kurz tippen** = Summer quittieren (bei jeder Folgemeldung ertönt der Summer erneut).
+  - **≥ 5 s gedrückt halten** = Anzeigentest (alle LCD-Blöcke, alle LEDs am FAT **und** FBF, sowie Summer).
+- **Automatismen:** Nach **30 s** ohne Bedienung springt das FAT selbstständig wieder auf erste/letzte Meldung bzw. in die Alarmebene zurück. Die LCD-Beleuchtung geht **10 s** nach Bedienung/Ereignis wieder aus, bleibt bei anstehendem Brandmeldezustand aber dauerhaft an.
+- **Ausbilder-Fußzeile (ganz unten):** Zeigt WLAN-Name, IP (`192.168.4.1`) sowie Funkstatus zum FBF. Im Tab *Live* lässt sich diese Zeile per Haken **WLAN/Funk-Zeile am FAT** für eine noch authentischere Prüfung komplett ausblenden.
+
+### FBF – Feuerwehr-Bedienfeld (Display 2, nach DIN 14661)
+
+- **Feuerwehrschlüssel:** Das Bedienfeld ist im Normalzustand gesperrt. Erst wenn die Taste **Feuerwehrschlüssel** **1 Sekunde** gehalten wird, schließt es auf (Balken oben wechselt auf *Bedienfeld aufgeschlossen*). Über `fbfSchluessel: false` lässt sich die Sperre für Schnellübungen abschalten.
+- **Status-LEDs oben:** *Bedienfeld in Betrieb* (grün), *Übertragungseinrichtung ausgelöst* (rot) und *Löschanlage ausgelöst* (rot).
+- **Blitzleuchte (Rückseite des FBF):** Die RGB-LED auf der Rückseite blitzt wie die Blitzleuchte am Feuerwehr-Schlüsseldepot (FSD), solange die ÜE ausgelöst ist – beim Lampentest bleibt sie realistisch aus.
+- **Rastende Schalter mit gelber LED:**
+  - *ÜE ab* – verhindert Weiterleitung / Auslösung der Übertragungseinrichtung (auf *ÜE prüfen* gesperrt).
+  - *Akustische Signale ab* – stellt die Hausalarm-Hupen am FBF ab. **Praxisdetail:** Der Schalter bleibt eingerastet; läuft eine **Folgemeldung** ein, lösen die Hupen trotzdem erneut aus (zum erneuten Abstellen muss der Trupp den Schalter lösen und wieder drücken).
+  - *Brandfallsteuerungen ab* – schaltet die simulierten Brandfallsteuerungen (Aufzüge, Lüftung, Türen) ab; wirkt wie beim Vorbild nur außerhalb des Brandmeldezustands.
+  - **Achtung vor dem Rückstellen:** Wie beim echten FBF bleiben die rastenden Schalter beim Drücken von *BMZ rückstellen* eingerastet – die Feuerwehr muss sie selbst wieder zurücknehmen.
+- **Taster:**
+  - *ÜE prüfen* – sendet einen ca. **4 s** langen Prüfimpuls (sofern *ÜE ab* nicht aktiv ist).
+  - *BMZ rückstellen* – setzt Brandmeldungen, ÜE und Löschanlage zurück. Die rote LED in der Taste zeigt den Brandmeldezustand an: Wird am FBF zurückgestellt, erlischt sie sofort; stellt stattdessen der *Betreiber an der BMZ* zurück, leuchtet die rote LED **15 Minuten** lang nach (damit die anrückende Feuerwehr erkennt, dass bereits ein Alarm stattfand).
+
+### Realistisches Anlagenverhalten im Überblick
+
+| Situation | Reaktion von FAT, FBF & Zentrale |
+|-----------|------------------------------------|
+| **Automatischer Melder (`RM`, `WM`, `FM`)** | Brandmeldung am FAT, FAT-Summer, Hupen am FBF (sofern nicht abgestellt), Brandfallsteuerungen, rote LED *BMZ rückstellen*. **Nachtbetrieb (`erkundungszeit = 0`)**: ÜE löst sofort aus. **Tagbetrieb (`erkundungszeit > 0`)**: Erkundungs-Countdown läuft zuerst sichtbar in der Web-UI; erst nach Ablauf löst die ÜE aus. |
+| **Handfeuermelder (`HFM`), Löschanlage (`LA`) oder Folgemeldung** | Übersteuert eine laufende Erkundungszeit sofort → **ÜE löst umgehend aus**. Typ `LA` aktiviert zusätzlich die rote LED *Löschanlage ausgelöst*. |
+| **Folgemeldung** | FAT-Summer und FBF-Hupen (auch wenn *Akustik ab* eingerastet war) starten erneut. |
+| **Rauch steht noch an / HFM nicht zurückgesetzt** | Nach *BMZ rückstellen* ist kurz Ruhe – nach ca. **8 s** lösen die noch aktiven Melder **erneut** aus, bis der Ausbilder sie am Einsatzort (im *Melder*-Tab) beruhigt hat. |
+| **Abgeschaltete Meldergruppe** | Eine Auslösung erzeugt keine Brandmeldung und keine ÜE (wird aber für die Auswertung im Ausbilder-Protokoll vermerkt). |
+
+### Die Ausbilder-Weboberfläche im Detail
+
+<p align="center">
+  <img src="docs/img/web_3_bedienung.png" width="235" alt="Kopfleiste mit Ton-Popover und Zentralenstörungen">
+</p>
+
+- **Immer sichtbare Kopfleiste:** Zeigt Objektname, Firmware-Version (z. B. `v1.3.0`), ob das FBF verbunden bzw. aufgeschlossen ist, Uhrzeit und den **1-Tap-Ton-Button** (Alles stumm, FAT-Summer oder FBF-Hupen getrennt stummschalten, gemeinsame Lautstärke 0–100 %).
+- **Laufendes Szenario (Szenario-Leiste):** Sobald ein Szenario startet, erscheint oben auf allen Tabs eine Steuerleiste mit Fortschrittsbalken, Countdown bis zum nächsten Schritt, **Pause / Weiter**, **Schritt vorziehen** (`⏭ Schritt`) und **Stopp**.
+- **Tab `Live`:**
+  - Bedienbarer **FAT-Spiegel** (Tasten `▲`, `▼`, `Anzeigeebene`, `Summer ab`, `Lampentest FAT + FBF`, Haken `WLAN/Funk-Zeile am FAT`).
+  - Bedienbarer **FBF-Spiegel** mit sichtbarem Schlüsselsperr-Status (*Tasten werden am FBF gesperrt, solange abgeschlossen; Bedienungen erscheinen als „FBF per Web“ im Protokoll*).
+  - **Brandmelderzentrale (Betreiber & Störungen):** *An der BMZ rückstellen* (löst 15-min-Nachleuchten am FBF aus), *Kaltstart (Normalzustand)*, Dropdown **ÜE-Ansteuerung** (*Nachtbetrieb* oder *Tagbetrieb 30–300 s* inkl. Live-Countdown & **ÜE sofort auslösen**) und aufklappbare Zentralenstörungen (*Netzausfall*, *Akku tief*, *Erdschluss*, *ÜE Störung*).
+- **Tab `Melder`:** Volltextsuche über Raum, Meldergruppe und Laufkarte, Schnellfilter (*Alle*, *Aktiv*, *HFM*, *EG*, *OG*, *ZD*), Haken *„Rauch steht weiter an / HFM eingerastet“* für das nächste Auslösen, 1-Tap-Knopf *Beruhigen* sowie Gruppenschalter für *Störung* und *Abschalten*.
+- **Tab `Szenarien`:** Übersicht aller Übungsabläufe mit aufklappbarer Zeitlinie (`0:00`, `1:00` …) + Button **`+ Neues Szenario`** und **`✎ Bearbeiten`** für den visuellen Szenarien-Baukasten.
+- **Tab `Protokoll`:** Farbig sortiertes Einsatzprotokoll (*Alarme*, *Trupp FAT/FBF*, *Störungen*), automatische **relative Einsatzzeiten (`+0:00`, `+1:00` … ab Erstmeldung)** sowie **Textdatei-Download (`.txt`)** für die Nachbesprechung.
+- **Tab `Konfig`:**
+  - **Objekt-Vorlagen & eigene Profile:** 4 eingebaute Objekte direkt offline laden + bis zu **6 eigene Objekte** dauerhaft auf dem Display speichern/laden/löschen.
+  - **Schnell-Einstellungen:** Objektname, Adresse, Standard-Lautstärke, FBF-Schlüsselpflicht, FAT-Zeile 2 (Melder-/Gruppentext), WLAN/Funk-Zeile am FAT, Tag-/Nachtbetrieb, Web-PIN (schützt alle Schreibbefehle, Zuschauer sehen live weiter ohne PIN) und WLAN-Zugangsdaten.
+  - **Meldergruppen-Editor (ohne JSON):** Gruppen und Melder-Einbauorte mit Live-**20-Zeichen-Zähler** bearbeiten.
+  - **Experten-Editor:** JSON-Export/Import (`.json`) sowie eingeklappter Roh-JSON-Editor mit **Prüfen & Formatieren** und **Standard wiederherstellen**.
+
+---
+
+## 4. Eingebaute Übungsobjekte & eigene Szenarien erstellen
+
+### 4 komplette Objekte direkt an Bord (auch ohne Internet ladbar)
+
+| Objekt | Fokus / Besonderheiten | Umfang | Dateipfad |
+|--------|------------------------|--------|-----------|
+| **Schule am Lindenhof** *(Standard)* | Schulgebäude mit Klassenräumen, Fluren, Zwischendecken (`ZD`), Küche/Forschung, Werkraum, Technik 1.3 und Handfeuermeldern | 50 MG · 12 Szenarien | eingebaut |
+| **Seniorenzentrum St. Elisabeth** | Pflegeheim mit Wohnbereichen, Demenzstation, Teeküche (Toast-Täuschung), Wäscherei, Technikzentrale | 10 MG · 5 Szenarien | [pflegeheim_st_elisabeth.json](examples/pflegeheim_st_elisabeth.json) |
+| **Rhein-Neckar Logistik GmbH** | Hochregallager, Kommissionierung, Laderampen, **Sprinkleranlage (`LA`)**, Gaslöschung Serverraum (`LA`), Gefahrstofflager | 9 MG · 5 Szenarien | [logistik_rhein_neckar.json](examples/logistik_rhein_neckar.json) |
+| **Parkhotel Kurpfalz** | Rezeption, Großküche, Festsaal (Nebelmaschine), Gästezimmer, Technik, **Tiefgarage / E-Wallbox** | 9 MG · 5 Szenarien | [parkhotel_kurpfalz.json](examples/parkhotel_kurpfalz.json) |
+
+<details>
+<summary><b>Beispielhafte Lernziele der Szenarien (Schule am Lindenhof)</b></summary>
+
+| Szenario | Lernziel für den Angriffstrupp |
+|----------|----------------------------------|
+| *Küchenbrand Küche/Forschung* / *Brandausbreitung Werkraum* | Erste vs. letzte Meldung lesen, mit *weitere Meldungen* blättern, Brandausbreitung (z. B. in die Zwischendecke) erkennen |
+| *Täuschungsalarm Sekretariat* | Erkundung durchführen, Lage feststellen, sauber am FBF zurückstellen |
+| *Handfeuermelder Eingang* / *Schwelbrand Technik 1.3* | Rückstellung gelingt erst dauerhaft, wenn vor Ort belüftet bzw. der HFM zurückgesetzt wurde (Ausbilder: *Beruhigen*) |
+| *Betreiber hat schon zurückgestellt* | FAT ist leer, aber rote LED *BMZ rückstellen* am FBF leuchtet nach – trotzdem erkunden! |
+| *ÜE ab wegen Bauarbeiten* | Gelbe LED *ÜE ab*: Brandmeldung vor Ort, aber keine automatische Weiterleitung |
+| *Revision: abgeschaltete Gruppe* / *Störung und Brand* / *Netzausfall* | Störungen und Abschaltungen über *Anzeigeebene* abrufen und richtig einordnen |
+| *Brand im BMZ-Raum* | Zentrale selbst betroffen – Anrücken zur BMZ absichern |
+
+</details>
+
+### Eigene Feuerwehrhäuser / Übungsobjekte anlegen (ohne JSON)
+
+1. Öffne **Konfig → Schnell-Einstellungen**, trage euren eigenen **Objektnamen** und eine Adresse ein.
+2. Klappe **Meldergruppen bearbeiten** auf: dort kannst du Gruppen hinzufügen/löschen, Typ (`RM`, `WM`, `FM`, `HFM`, `LA`, `SO`), Laufkartennummer (`LK`) und die Einbauorte festlegen (der Live-Zähler warnt gelb, falls ein Text länger als 20 LCD-Zeichen ist).
+3. Wechsle in den Tab **Szenarien** und tippe auf **`+ Neues Szenario`** (oder bei einem vorhandenen Szenario auf **`✎`**):
+   - Wähle pro Schritt die Minuten/Sekunden (`0:00`, `1:30` …), die **Aktion**, die **Meldergruppe** und den **Melder** bequem aus Listen mit Klartextnamen.
+4. Öffne wieder **Konfig → Eigene Profile auf der FATbox**, gib einen Namen ein (z. B. *Gerätehaus Übung*) und tippe auf **Aktuelles speichern**. So passen bis zu **6 verschiedene Objekte** dauerhaft in den Flash-Speicher der FATbox.
+
+> [!IMPORTANT]
+> **WLAN-Passwort anpassen:** Wenn ihr die FATbox außerhalb der Wache oder bei öffentlichen Veranstaltungen einsetzt, ändert unter **Konfig → Schnell-Einstellungen** das Standard-WLAN-Passwort `feuerwehr112` (mindestens 8 Zeichen; Änderungen am WLAN werden nach „FATbox neu starten“ wirksam) und vergebt bei Bedarf zusätzlich eine **Web-PIN**, damit Übungsteilnehmer nicht versehentlich Melder verstellen können.
+
+---
+
+## 5. Schnelle Hilfe & häufige Fragen (FAQ)
+
+| Problem | Ursache & einfache Lösung |
+|---------|---------------------------|
+| **Web-Flasher findet keinen USB-Port / Verbindung hängt** | Oft wird ein reines **Ladekabel** ohne Datenadern verwendet → anderes USB-Kabel testen. Bleibt der Verbindungsaufbau bei *Connecting…* stehen: die kleine **BOOT**-Taste am CYD gedrückt halten, bis *Installing* startet (unter Windows ggf. einmal CH340/CP2102-USB-Treiber installieren). |
+| **Touch reagiert daneben** | Beim roten Startbildschirm tippen (oder `BOOT`-Taste drücken) → die 2 Kreuze neu kalibrieren. |
+| **Farben sind verdreht (weißer Hintergrund, grün/rot vertauscht)** | Ebenfalls beim Startbild tippen → kalibrieren → beim anschließenden Farbtest auf **NEIN** tippen (wird dauerhaft gespeichert). |
+| **Display-Bild steht auf dem Kopf** | Im [Web-Flasher](tools/flasher/index.html) die andere **Einbaulage** (*Normal* ↔ *180° gedreht*) wählen und erneut flashen. Die Touch-Kalibrierung rechnet sich automatisch um! |
+| **Bild komplett gestört / Streifen / halbes Bild** | Es ist ein neueres **CYD2USB** mit ST7789-Display → im Web-Flasher auf **`ST7789 (meist CYD2USB)`** umstellen (`fat_st7789` / `fbf_st7789`). |
+| **FBF zeigt „Warte auf BMZ K…“ / „KEINE BMZ“** | Läuft das FAT? Haben beide Displays Standard-Kanal/Netz-ID (wurde eins ggf. früher mit geänderten Flags gebaut)? |
+| **Handy lädt die Ausbilder-Seite nicht** | Bei verbundenem WLAN `FATbox-XXXX` kurz die **mobilen Daten** am Smartphone ausschalten und `http://192.168.4.1` direkt im Browser öffnen. |
+| **Kein Ton am Lautsprecher** | Lautsprecher richtig an der 2-poligen Buchse **SPEAK** eingesteckt? In der Web-Oberfläche oben rechts prüfen, ob „stumm“ aktiv ist und Lautstärke > 0 % steht. |
+| **Leises Ticken im Lautsprecher in Ruhe** | Der Audio-Verstärker (`SC8002B`) auf dem CYD bleibt dauerhaft aktiv und fängt nahe WLAN-Pakete auf. Abhilfe beim Selbstbauen: Sendeleistung mit `-DFATBOX_TX_POWER=WIFI_POWER_13dBm` senken oder einen kleinen Widerstand (ca. 47–100 Ω) in eine der beiden Lautsprecherleitungen einfügen. |
+| **Touch reagiert nach längerer Pause nicht sofort / startet neu** | Zu schwaches USB-Netzteil führt bei Funkspitzen zu Spannungsabfall (*Brownout* steht dann im Startbild). Stärkeres USB-Netzteil oder kürzeres Kabel testen. |
+
+---
+---
+
+# Teil 2 – Für Fortgeschrittene, Bastler & Entwickler
+
+## 6. Flashen & Anpassen über PlatformIO (8 Varianten)
+
+Voraussetzung: [VS Code](https://code.visualstudio.com/) mit **PlatformIO IDE** oder die PlatformIO-CLI (`pio`).
 
 ```bash
-# CYD 1 anschließen
+# Standard-Build für CYD 1 (FAT + Zentrale) und CYD 2 (FBF im Gehäuse 180° gedreht)
 pio run -e fat -t upload
-
-# CYD 2 anschließen
 pio run -e fbf -t upload
+
+# Serielle Diagnose (Boot-Grund, Funkstatistik, Absturz-Backtraces, Web-Logs)
+pio device monitor -e fat
 ```
 
-In VS Code: PlatformIO-Seitenleiste → *Project Tasks* → `fat` bzw. `fbf` → *Upload*.
+### Alle 8 definierten Build-Umgebungen (`platformio.ini`)
 
-Serielle Ausgabe (Ereignisprotokoll in Echtzeit): `pio device monitor -e fat`
+| Umgebung | Rolle | Display-Treiber | Einbaulage (`FATBOX_ROTATION`) | Einsatzfall |
+|----------|-------|-----------------|--------------------------------|-------------|
+| `fat` | FAT + Zentrale | `ILI9341` | `1` (Normal) | Standard-CYD (1× Micro-USB) |
+| `fat_rot` | FAT + Zentrale | `ILI9341` | `3` (180° gedreht) | FAT kopfüber eingebaut |
+| `fat_st7789` | FAT + Zentrale | `ST7789` + Invertierung | `1` (Normal) | CYD2USB mit ST7789 |
+| `fat_st7789_rot` | FAT + Zentrale | `ST7789` + Invertierung | `3` (180° gedreht) | CYD2USB kopfüber |
+| `fbf` | FBF | `ILI9341` | `3` (180° gedreht) | Standard-FBF im Gehäuse |
+| `fbf_norm` | FBF | `ILI9341` | `1` (Normal) | FBF ohne/anderes Gehäuse |
+| `fbf_st7789` | FBF | `ST7789` + Invertierung | `3` (180° gedreht) | CYD2USB-FBF im Gehäuse |
+| `fbf_st7789_norm` | FBF | `ST7789` + Invertierung | `1` (Normal) | CYD2USB-FBF normal |
 
-## Inbetriebnahme
+### Mehrere FATboxen im selben Raum & nützliche Compile-Flags
 
-1. Beide Geräte einschalten. Das FBF zeigt oben rechts die grüne LED *in Betrieb*, sobald es die Zentrale empfängt. Vorher steht dort *Warte auf BMZ K…*. Der Funkkanal ist fest (Standard 6), beide Geräte senden mit voller Leistung (19,5 dBm).
-2. Mit dem Handy ins WLAN **`FATbox-XXXX`** (Passwort **`feuerwehr112`**) gehen. Die Ausbilder-Seite öffnet sich meist automatisch, sonst **http://192.168.4.1** bzw. **http://fatbox.local** aufrufen.
-3. Beim Öffnen übernimmt die FATbox die Uhrzeit vom Handy. Ohne Handy laufen die Uhren ab 00:00:00 ab dem Einschalten.
+Wenn zwei oder mehr FATbox-Paare parallel ausgebildet werden sollen, benötigt jedes Paar eine eigene Netz-ID (`FATBOX_NET_ID`) und möglichst einen eigenen WLAN-/ESP-NOW-Kanal (`FATBOX_CHANNEL`, z. B. `1`, `6`, `11`). Diese Flags in [platformio.ini](platformio.ini) jeweils bei **beiden** Geräten eines Paares setzen:
 
-**Touch kalibrieren und Farbtest:** Während des Startbildschirms den Bildschirm berühren oder die BOOT-Taste drücken. Danach die beiden Kreuze antippen und beim Farbtest ehrlich antworten (Hintergrund schwarz, links grün, rechts rot? sonst „NEIN“). Beides wird pro Gerät gespeichert.
+```ini
+build_flags =
+    ${env:fat.build_flags}
+    -DFATBOX_NET_ID=2
+    -DFATBOX_CHANNEL=11
+```
 
-## Bedienung
+Weitere Compile-Optionen in `src/common/fatbox.h` / `src/common/fatbox.cpp`:
+- `-DFATBOX_TX_POWER=WIFI_POWER_13dBm` (Standard: `WIFI_POWER_19_5dBm` – nützlich gegen Brownouts an schwachen USB-Ports oder gegen leichtes Lautsprecher-Ticken).
+- `-DFATBOX_ROTATION=1` oder `3` (Touch-Kalibrierung aus NVS wird beim Wechsel automatisch über `crot` umgerechnet).
+- `-DFATBOX_GAMMA_FIX=0` (schaltet den ILI9341-Kontrast-/Gamma-Fix in `Screen::applyGamma()` bei Bedarf ab).
 
-### FAT (CYD 1) – wie DIN 14662
+---
 
-- **LCD 4 × 20 Zeichen:** oben die zeitlich **erste**, unten die **letzte** Meldung, je zwei Zeilen: `GGGGG/MM Typ   Feuer` und der Zusatztext (Einbauort). Im Ruhezustand Objektname, Datum/Uhrzeit und ein laufender Unterstrich als Lebenszeichen.
-- **Sammel-LEDs** *Betrieb* (grün), *Alarm* (rot), *Störung*, *Abschaltung* (gelb): Dauerlicht = diese Ebene wird angezeigt, **blinkend** = Meldungen vorhanden, aber nicht angezeigt.
-- **weitere Meldungen ▲ ▼:** blättert die obere Meldung durch, die letzte Meldung bleibt unten stehen. Die LED in der Taste zeigt, dass in dieser Richtung weitere Meldungen abrufbar sind.
-- **Anzeigeebene:** schaltet zwischen Alarm, Störung und Abschaltung um (nur wenn Störungen/Abschaltungen anliegen). Störungen und Abschaltungen erscheinen **nur** so – sonst nur als blinkende LED.
-- **Summer ab / Test:** kurz = Summer quittieren (bei jeder Folgemeldung ertönt er erneut), **≥ 5 s halten** = Anzeigentest (alle LCD-Punkte, alle LEDs, Summer).
-- Nach 30 s ohne Bedienung springt das FAT zurück auf erste/letzte Meldung bzw. die Alarmebene.
-- LCD-Beleuchtung: geht bei Bedienung oder Ereignis an und nach 10 s wieder aus, bei anstehendem Alarm bleibt sie an.
-- Ganz unten (nur für den Ausbilder): WLAN-Name, Adresse und Funkverbindung zum FBF.
+## 7. JSON-Konfigurationsformat & alle 13 Szenario-Aktionen
 
-### FBF (CYD 2) – wie DIN 14661
-
-- Grüne LED *Bedienfeld in Betrieb*, rote LEDs *Übertragungseinrichtung ausgelöst* und *Löschanlage ausgelöst*
-- **Schalter mit gelber LED** (rasten ein): *ÜE ab*, *Akustische Signale ab*, *Brandfallsteuerungen ab*. Sie bleiben auch nach dem Rückstellen eingeschaltet – vor dem Rückstellen also wieder ausschalten.
-- *ÜE prüfen* (nur wenn die ÜE nicht abgeschaltet ist) und *BMZ rückstellen* mit **roter LED**: leuchtet im Brandmeldezustand. Rückstellung am FBF löscht sie sofort; stellt der Betreiber an der BMZ zurück, leuchtet sie **15 Minuten nach**.
-- *Brandfallsteuerungen ab* wirkt nur außerhalb des Brandmeldezustands.
-- **Feuerwehrschlüssel:** Das Bedienfeld ist gesperrt, bis die Schlüssel-Taste 1 s gehalten wird (abschaltbar mit `fbfSchluessel: false`).
-- Die RGB-LED auf der Rückseite blitzt wie die **Blitzleuchte** am Feuerwehr-Schlüsseldepot, solange die ÜE ausgelöst ist.
-
-### Simuliertes Anlagenverhalten
-
-| Ereignis | Verhalten |
-|----------|-----------|
-| Melder löst aus | Brandmeldung, ÜE wird ausgelöst (außer *ÜE ab*), Hupen am FBF, Summer am FAT, Brandfallsteuerungen (außer *BFS ab*) |
-| Folgealarm | Summer am FAT und akustische Signale ertönen erneut, auch nach *Akustische Signale ab* (zum erneuten Abstellen den eingerasteten Schalter lösen und wieder betätigen) |
-| Störung / Abschaltung | am FAT nur blinkende Sammel-LED, abrufbar über *Anzeigeebene*; kein FAT-Summer (DIN 14662) |
-| Gruppe abgeschaltet | Auslösung erzeugt keine Meldung (steht im Protokoll) |
-| Tagbetrieb (Erkundungszeit) | Bei Erstmeldung eines automatischen Melders läuft zunächst der Erkundungs-Countdown bis die ÜE auslöst; Handfeuermelder (`HFM`), Löschanlagen (`LA`) und Folgemeldungen übersteuern sofort auf ÜE-Auslösung |
-| BMZ rückstellen | löscht Brandmeldungen, ÜE und Löschanlage. Melder mit „Rauch steht noch an“ lösen nach ca. 8 s **erneut** aus, bis der Ausbilder sie zurücksetzt |
-| ÜE prüfen | löst die ÜE für ca. 4 s aus (Prüfimpuls), außer bei *ÜE ab* |
-| Löschanlage (Typ `LA`) | zusätzlich Anzeige *Löschanlage ausgelöst* |
-
-### Ausbilder-Web-Oberfläche
-
-- **Kopfleiste & Live-Szenario-Balken:** zeigt Objekt, FBF-Schlüsselstatus, Uhrzeit und einen **1-Tap-Ton-Button** (Alles stumm, FAT-Summer / FBF-Hupen einzeln stumm, Lautstärke). Läuft ein Szenario, erscheint auf allen Tabs eine Steuerleiste mit Countdown zum nächsten Schritt, **Pause/Weiter**, **Schritt vorziehen** und **Stopp**.
-- **Live:** Spiegel von FAT (inkl. bedienbarer Tasten *▲ / ▼*, *Anzeigeebene*, *Summer ab*, *Lampentest*) und FBF (mit sichtbarer Schlüsselsperre), dazu *An der BMZ rückstellen* (Betreiber), **Tag-/Nachtbetrieb** (Erkundungszeit mit Live-Countdown und *ÜE sofort auslösen*), *Kaltstart* und aufklappbare *Störungen der Zentrale*.
-- **Melder:** Volltextsuche (Raum, MG, Laufkarte) und Schnellfilter (*Aktiv/Gestört*, *Handfeuermelder*, *EG*, *OG*, *Zwischendecke*). Zeigt pro Melder klar, ob noch Rauch/HFM ansteht (*🔥 steht an*, antippen zum Beruhigen) oder ob die Meldung bereits *✓ rückstellbar* ist.
-- **Szenarien:** vordefinierte Übungsabläufe mit aufklappbarer Schritt-Timeline, Live-Fortschritt und **visuellem Szenarien-Baukasten** (*+ Neues Szenario* / *✎ Bearbeiten* mit Auswahlfeldern statt JSON).
-- **Protokoll:** farbig gegliedertes Nachbesprechungs-Protokoll mit automatischen **Einsatz-Zeitstempeln (`+mm:ss` ab Erstmeldung)**, Filtern (*Alarme*, *Trupp FAT/FBF*, *Störung/Abschaltung*) und `.txt`-Download.
-- **Konfig:** **1-Klick-Objekt-Vorlagen** + bis zu **6 speicherbare Objekt-Profile** direkt auf der FATbox, Schnell-Einstellungs-Formular, **visueller Meldergruppen-Editor** (mit Live-20-Zeichen-Zähler), `.json`-Datei-Export/Import sowie eingeklappter Experten-JSON-Editor mit Syntax-/Verweisprüfung.
-
-## Konfiguration & Beispielobjekte
-
-Neben der voreingestellten **Schule am Lindenhof** (50 MG, 12 Szenarien) sind drei weitere komplette Übungsobjekte mit je 5 Szenarien eingebaut (direkt offline unter **Konfig → Objekt-Vorlagen** ladbar und als Dateien unter [examples/](examples/)):
-
-- **Seniorenzentrum St. Elisabeth** (`examples/pflegeheim_st_elisabeth.json`, 10 MG – Stationen, Demenz, Wäscherei, Technik)
-- **Rhein-Neckar Logistik GmbH** (`examples/logistik_rhein_neckar.json`, 9 MG – Hochregallager, Sprinkler, Gaslöschung Server, Gefahrstoff)
-- **Parkhotel Kurpfalz** (`examples/parkhotel_kurpfalz.json`, 9 MG – Großküche, Festsaal mit Nebelmaschine, Gästezimmer, Tiefgarage/Wallbox)
-
-Eigene Konfigurationen lassen sich über die Web-Oberfläche bequem per Baukasten zusammenstellen oder auf Wunsch als eigenes Profil direkt auf der FATbox speichern.
-
-| Szenario (Standardobjekt) | Lernziel |
-|----------|----------|
-| Küchenbrand Küche/Forschung / Brandausbreitung Werkraum | erste/letzte Meldung lesen, *weitere Meldungen* blättern, Ausbreitung erkennen |
-| Täuschungsalarm Sekretariat | Erkundung, Rückstellung am FBF |
-| Handfeuermelder Eingang / Schwelbrand Technik 1.3 | Rückstellung gelingt erst, wenn der Melder zurückgesetzt bzw. der Raum belüftet ist |
-| Betreiber hat schon zurückgestellt | FAT leer, aber rote LED *BMZ rückstellen* am FBF leuchtet nach – trotzdem erkunden |
-| ÜE ab wegen Bauarbeiten | gelbe LED *ÜE ab*: keine Weiterleitung an die Leitstelle |
-| Revision / Störung und Brand / Netzausfall | Störungen und Abschaltungen über *Anzeigeebene* abrufen |
-| Brand im BMZ-Raum | Zentrale selbst betroffen (das Objekt hat keine Löschanlage) |
-
-JSON-Format für den Experten-Editor / Datei-Import:
+Neben den visuellen Baukästen lassen sich Anlagen auch komplett per `.json`-Datei (Import/Export im Tab *Konfig*) verwalten. Minimalbeispiel:
 
 ```json
 {
   "objekt": "Musterfirma GmbH",
   "adresse": "Industriestr. 5, 12345 Musterstadt",
   "wlan": { "ssid": "", "passwort": "feuerwehr112" },
-  "einstellungen": { "lautstaerke": 60, "fbfSchluessel": true, "erkundungszeit": 0 },
+  "einstellungen": {
+    "lautstaerke": 60,
+    "fbfSchluessel": true,
+    "fatText": "melder",
+    "ausbilderZeile": true,
+    "erkundungszeit": 0,
+    "webPin": ""
+  },
   "gruppen": [
-    { "mg": 1, "text": "EG Lager",        "typ": "RM",  "lk": 1, "melder": 4 },
-    { "mg": 2, "text": "EG Treppenhaus",  "typ": "HFM", "lk": 1, "melder": ["Eingang", "Ausgang Hof"] },
-    { "mg": 3, "text": "UG Sprinkler",    "typ": "LA",  "lk": 2, "melder": 1 }
+    { "mg": 1, "text": "EG Lager",       "typ": "RM",  "lk": 1, "melder": 4 },
+    { "mg": 2, "text": "EG Treppenhaus", "typ": "HFM", "lk": 1, "melder": ["HFM Eingang", "HFM Ausgang Hof"] },
+    { "mg": 3, "text": "UG Sprinkler",   "typ": "LA",  "lk": 2, "melder": 1 }
   ],
   "szenarien": [
-    { "name": "Brand Lager", "beschreibung": "Ausbreitung im Lager",
+    {
+      "name": "Brand Lager",
+      "beschreibung": "Ausbreitung im Lager",
       "schritte": [
         { "t": 0,  "aktion": "alarm", "mg": 1, "m": 2 },
         { "t": 60, "aktion": "alarm", "mg": 1, "m": 3, "bleibt": true }
-      ] }
+      ]
+    }
   ]
 }
 ```
 
-| Feld | Bedeutung |
-|------|-----------|
-| `mg` | Nummer der Meldergruppe (1–9999) |
-| `typ` | `RM` Rauchmelder, `WM` Wärmemelder, `FM` Flammenmelder, `HFM` Handfeuermelder, `LA` Löschanlage, `SO` Sonstige |
-| `lk` | Nummer der Feuerwehr-Laufkarte |
-| `melder` | Anzahl der Melder **oder** Liste mit Einbauorten |
-| `wlan.ssid` | leer = automatisch `FATbox-XXXX`; Passwort mind. 8 Zeichen (sonst offenes WLAN) |
-| Szenario-`t` | Sekunden nach dem Start |
-| `aktion` | `alarm`, `loeschanlage`, `stoerung`, `stoerung_aus`, `abschalten`, `einschalten`, `systemstoerung` (mit `text`), `systemstoerung_aus`, `rueckstellen` (Betreiber an der BMZ), `melder_aus` (Melder sieht keinen Rauch mehr; ohne `m` = ganze Gruppe), `ue_ab`, `akustik_ab`, `bfs_ab` (Betreiber schaltet an der BMZ ab) |
-| `bleibt` | `true` (Standard): Melder sieht weiter Rauch und löst nach dem Rückstellen erneut aus |
+<details>
+<summary><b>Vollständige JSON-Referenz: <code>wlan</code>, <code>einstellungen</code>, <code>gruppen</code> &amp; Validierung</b></summary>
 
-Das FAT zeigt wie ein echtes Tableau nur **20 Zeichen pro Zeile** – Gruppen- und Störungstexte daher möglichst kurz halten. Umlaute werden auf beiden Displays dargestellt.
+| Bereich | Feld | Standard / Wertebereich | Bedeutung |
+|---------|------|-------------------------|-----------|
+| Stamm | `objekt` | `"Übungsobjekt"` | Objektname (auch auf FAT-Ruhebildschirm & im Web-Header) |
+| Stamm | `adresse` | `""` | Objektadresse für die Konfig-Maske |
+| `wlan` | `ssid` | `""` | Leer = automatisch `FATbox-XXXX` (letzte 2 Bytes der MAC) |
+| `wlan` | `passwort` | `"feuerwehr112"` | ≥ 8 Zeichen für WPA2; < 8 Zeichen = offener Access Point |
+| `einstellungen` | `lautstaerke` | `60` (`0..100`) | Startlautstärke von FAT-Summer und FBF-Hupe |
+| `einstellungen` | `fbfSchluessel` | `true` | `true` = Bedienfeld muss mit Schlüssel-Taste (1 s) aufgeschlossen werden |
+| `einstellungen` | `fatText` | `"melder"` (`"melder"` \| `"gruppe"`) | Zeile 2 am FAT: individueller Melder-Einbauort oder Gruppenname |
+| `einstellungen` | `ausbilderZeile` | `true` | Untere WLAN-/Funk-Diagnosezeile am FAT-Display ein/aus |
+| `einstellungen` | `erkundungszeit` | `0` (`0..600` s) | `0` = Nachtbetrieb (ÜE sofort); `> 0` = Tagbetrieb mit Verzögerung bis ÜE |
+| `einstellungen` | `webPin` | `""` | Optionale PIN (HTTP-Header `X-Pin`) für alle Schreibzugriffe |
+| `gruppen[]` | `mg` | `1..9999` (max. 99 Gruppen) | Eindeutige Meldergruppen-Nummer |
+| `gruppen[]` | `text` | max. 20 LCD-Zeichen | Gruppentext (Umlaute werden sauber nach UTF-8/LCD abgebildet) |
+| `gruppen[]` | `typ` | `RM`, `WM`, `FM`, `HFM`, `LA`, `SO` | Meldertyp (Aliase wie `DKM`/`SPR` werden ebenfalls geparst) |
+| `gruppen[]` | `lk` | `0..9999` | Laufkartennummer |
+| `gruppen[]` | `melder` | `1..64` oder `["Text", ...]` | Melderanzahl oder Liste mit Einbauorten (max. 64 Melder/Gruppe) |
 
-**Bitte das WLAN-Passwort ändern**, wenn die Box außerhalb der Wache eingesetzt wird. WLAN-Änderungen werden nach einem Neustart wirksam.
+Beim Speichern über `/api/config` oder den Editor validiert [`Bmz::applyConfig()`](src/fat/bmz.cpp#L273) alle Gruppen, doppelten `mg`-Nummern, Grenzen und sämtliche Szenario-Verweise; bei Fehlern bleibt die laufende Konfiguration unangetastet.
 
-## Mehrere FATboxen im selben Raum
+</details>
 
-Jedes Paar braucht eine eigene Netz-ID (und am besten einen eigenen Kanal). In `platformio.ini` bei **beiden** Umgebungen ergänzen:
+<details>
+<summary><b>Alle 13 unterstützten Szenario-Aktionen (<code>szenarien[].schritte[]</code>)</b></summary>
 
-```ini
-    -DFATBOX_NET_ID=2
-    -DFATBOX_CHANNEL=11
+| `aktion` | Pflichtfelder | Optional | Wirkung |
+|----------|---------------|----------|---------|
+| `alarm` | `t`, `mg`, `m` | `bleibt` (`true`) | Löst Melder `mg/m` als Brandmeldung aus |
+| `loeschanlage` | `t`, `mg`, `m` | `bleibt` (`true`) | Löst Auslösung inkl. Löschanlage aus |
+| `melder_aus` | `t`, `mg` | `m` (`0` = ganze Gruppe) | Melder sieht keinen Rauch mehr / wird belüftet |
+| `stoerung` | `t`, `mg` | – | Setzt Gruppenstörung |
+| `stoerung_aus` | `t`, `mg` | – | Hebt Gruppenstörung auf |
+| `abschalten` | `t`, `mg` | – | Schaltet Gruppe ab (verwirft auch geplante Wiederauslösungen) |
+| `einschalten` | `t`, `mg` | – | Schaltet Gruppe wieder ein |
+| `systemstoerung` | `t`, `text` | – | Löst Zentralenstörung aus (max. 20 Zeichen am LCD) |
+| `systemstoerung_aus` | `t`, `text` | – | Hebt benannte Zentralenstörung auf |
+| `rueckstellen` | `t` | – | Betreiber stellt direkt an der BMZ zurück (15 min Nachleuchten am FBF) |
+| `ue_ab` | `t` | `an` (`true`) | Schaltet ÜE an der BMZ ein/ab |
+| `akustik_ab` | `t` | `an` (`true`) | Schaltet Akustik an der BMZ ein/ab |
+| `bfs_ab` | `t` | `an` (`true`) | Schaltet Brandfallsteuerungen an der BMZ ein/ab |
+
+</details>
+
+---
+
+## 8. Unter der Haube: Architektur, Pins, Funkprotokoll & Web-API
+
+```mermaid
+flowchart LR
+  WEB["Smartphone-Browser<br/>(Web-UI, Polling + Delta-Log)"] <-->|"WLAN AP FATbox-XXXX<br/>http://192.168.4.1"| AP["CYD 1: FAT + BMZ<br/>WiFi AP + WebServer + LittleFS"]
+  AP -->|"ESP-NOW PKT_STATE (250 ms)<br/>LEDs · Flags · Lautstärke · ackSeq"| FBF["CYD 2: FBF<br/>DIN 14661 + DIN 33404 Hupe"]
+  FBF -->|"ESP-NOW PKT_CMD / PKT_HELLO (500 ms)<br/>Tastendrücke · Schlüsselstatus"| AP
 ```
 
-Ist Kanal 6 durch andere WLANs stark belegt, hilft ebenfalls ein anderer Kanal (1 oder 11) – wieder bei **beiden** Umgebungen. Startet ein CYD an einem schwachen USB-Port neu (Brownout), die Sendeleistung senken: `-DFATBOX_TX_POWER=WIFI_POWER_13dBm`.
+<details>
+<summary><b>Hardware-Pinbelegung am CYD (ESP32-2432S028R)</b></summary>
 
-## Simulator am PC
+| Signal / Baugruppe | GPIO(s) / Schnittstelle | Hinweise |
+|--------------------|-------------------------|----------|
+| Display (SPI HSPI) | `MOSI=13`, `MISO=12`, `SCLK=14`, `CS=15`, `DC=2`, `RST=-1` | `TFT_eSPI` @ 55 MHz (`20 MHz` Read) |
+| Hintergrundbeleuchtung (`TFT_BL`) | `GPIO 21` | `LEDC` Kanal `4`, **`20 kHz`** PWM (kein Übersprechen in Audio) |
+| Touch-Controller (`XPT2046`, VSPI) | `CLK=25`, `MISO=39`, `MOSI=32`, `CS=33`, `IRQ=36` | Entprellt (`120 ms` Loslass-Fenster, Druckschwelle `z >= 300`) |
+| Lautsprecher (`SPEAK`, `SC8002B`) | `GPIO 26` | `LEDC` Kanal `0` (10-Bit), `esp_timer` alle `5 ms`, `dacDisable(26)` |
+| Rückseiten-RGB-LED (low-aktiv) | `R=4`, `G=16`, `B=17` | FAT: Alarm/Störung/Betrieb; FBF: Doppelblitz bei ÜE ausgelöst |
+| `BOOT`-Taste | `GPIO 0` (`INPUT_PULLUP`) | Löst im Startfenster (`1,8 s`) Kalibrierung + Farbtest aus |
 
-Damit Änderungen an der Oberfläche ohne Hardware getestet werden können, gibt es einen kleinen Host-Simulator. Er kompiliert den **echten** FAT-, FBF- und BMZ-Code für Linux/macOS gegen ein Software-Display mit den echten TFT_eSPI-Schriften und führt dabei automatische Logik-Prüfungen aus (Rückstellung, Folgealarm, ÜE ab, abgeschaltete Gruppen, Funkbefehle …).
+</details>
+
+<details>
+<summary><b>ESP-NOW-Funkprotokoll (<code>Proto::VERSION = 2</code>) &amp; Versionierung</b></summary>
+
+Alle Funkpakete tragen einen 9-Byte-Header (`Proto::Header`: `magic = 0x42544146` „FATB“, `version = 2`, `netId`, `type`, `seq`) und nutzen unverschlüsselten ESP-NOW-Broadcast auf dem AP-Kanal (`FATBOX_CHANNEL`, Standard `6`, feste Sendeleistung ohne Kanalscan):
+
+- **`PKT_STATE` (`StatePkt`, FAT → FBF):** alle `250 ms` sowie sofort bei Zustands- oder Befehlsquittung. Überträgt `leds` (10 Status-/Tasten-LED-Bits), `flags` (`HUPEN`, `HUPEN_STUMM`, `LAMPENTEST`, `SCHLUESSEL`), `volume`, `ackSeq` und `feuerAnzahl`.
+- **`PKT_CMD` (`CmdPkt`, FBF → FAT):** bei FBF-Tastendruck; das FBF wiederholt den Befehl alle `120 ms` bis zur Quittierung durch `ackSeq == seq` (Timeout `2500 ms`).
+- **`PKT_HELLO` (`HelloPkt`, FBF → FAT):** Lebenszeichen alle `500 ms` inkl. Schlüsselstellung (`aufgeschlossen`); Verbindung gilt nach `4000 ms` ohne Empfang als verloren.
+
+**Wichtig bei Updates (`FATBOX_VERSION` vs. `Proto::VERSION`):**
+- `FATBOX_VERSION` (`"1.3.0"`) ist die Firmware-Version für Startbildschirm, Web-Header, Crash-Bericht und Web-Flasher.
+- `Proto::VERSION` (`2`) wird nur hochgezählt, wenn sich das binäre ESP-NOW-Paketlayout ändert – solange es bei `2` bleibt, arbeiten FAT und FBF aus unterschiedlichen 1.2/1.3-Ständen kompatibel zusammen.
+
+</details>
+
+<details>
+<summary><b>HTTP-/JSON-API &amp; Speicheraufteilung (<code>LittleFS</code>, <code>NVS</code>, Core-Dump)</b></summary>
+
+Die Web-Oberfläche liegt als kompilierter `PROGMEM`-String (`INDEX_HTML`) in [src/fat/web_page.h](src/fat/web_page.h); Änderungen dort werden also erst nach einem Flash von `fat` sichtbar. Endpunkte in [src/fat/web.cpp](src/fat/web.cpp):
+
+| Methode & Pfad | Funktion | PIN nötig (`X-Pin`)? |
+|----------------|----------|----------------------|
+| `GET /` · `GET /favicon.ico` | Web-App ausliefern / HTTP `204` (kein Redirect auf Captive Portal) | Nein |
+| `GET /api/state?log=<n>` | Live-Zustand, FAT-LCD/LEDs, Countdown, Log-Delta inkl. `"s"`-Einsatzsekunden (~0,5 KB) | Nein |
+| `GET /api/stamm` | Meldergruppen, Meldernamen & Szenarien (nur bei geändertem `configRev`) | Nein |
+| `POST /api/cmd` | Live-Befehle (`alarm`, `ab`, `st`, `sys`, `fat`, `fbf`, `zeile`, `reset`, `ruhig`, `kaltstart`, `summerab`, `lampentest`, `szen*`, `erk`, `uesofort`, Ton, `zeit`) | Ja (außer erstmaliges `c=zeit`) |
+| `GET/POST /api/config` · `POST /api/config/default` | Anlagen-JSON lesen, validiert in `/config.json` speichern bzw. auf Standard zurücksetzen | Ja |
+| `GET/POST /api/profiles` | Eingebaute Vorlagen + bis zu 6 eigene `LittleFS`-Profile (`/profiles.json`, `/p0..p5.json`) | GET Nein / POST Ja |
+| `POST /api/restart` | Neustart nach WLAN-Änderung (`ESP.restart()`) | Ja |
+
+- **Partitionstabelle:** `min_spiffs.csv` (~1,9 MB App + SPIFFS-Partition für `LittleFS`). Vor `LittleFS.begin()` prüft `dateisystemPruefen()` auf inkompatible Werks-Superblöcke, damit frisch geflashte Boards nicht in eine Boot-Schleife geraten.
+- **NVS (`Preferences` „fatbox“):** speichert Touch-Kalibrierung (`cx0..cy1`, `crot`) und Farbinvertierung (`inv`) getrennt vom `LittleFS`.
+- **Crash-Diagnose:** Bei Neustart nach Panic/Watchdog zeigt `zeigeAbsturz()` automatisch `PC`, `Cause`, `ELF`-Hash und Backtrace direkt auf dem Display an (inkl. `esp32_exception_decoder` in PlatformIO).
+
+</details>
+
+---
+
+## 9. PC-Simulator, Web-Flasher & Projektstruktur
+
+Damit Änderungen an FAT, FBF, BMZ und der Web-Oberfläche ohne Hardware getestet werden können, enthält `tools/sim/` einen vollständigen Host-Simulator: Er kompiliert den produktiven C++-Code (`src/common/fatbox.cpp`, `src/fat/bmz.cpp`, `src/fat/main.cpp`, `src/fbf/main.cpp`) gegen ein Software-Display mit den echten `TFT_eSPI`-Schriften, führt automatisierte Logik- und Template-Prüfungen aus und erstellt alle Display- und Smartphone-Screenshots (mit Playwright).
 
 ```bash
-tools/sim/build.sh            # Screenshots nach docs/img
+# Voraussetzung: g++, python3-pillow, einmalig: pio pkg install -e fat
+# Optional für Web-Screenshots & JS-Check: npm install --no-save playwright && npx playwright install chromium
+tools/sim/build.sh            # erzeugt PPM/PNG + prüft Web-UI nach docs/img
 ```
 
-Voraussetzungen: `g++`, Python 3 mit Pillow, einmalig `pio pkg install -e fat`. Optional erzeugt Node.js mit Playwright zusätzlich Screenshots der Web-Oberfläche.
+### Web-Flasher lokal bauen & GitHub Pages aktivieren
 
-## Projektstruktur
-
-```
-platformio.ini        Build-Umgebungen fat / fbf (+ ST7789- & Rotations-Varianten)
-src/common/           gemeinsam: Pins, Funkprotokoll, Display/Touch, Ton, UI-Helfer
-src/fat/main.cpp      FAT-Oberfläche, Funk zur FBF, WLAN-Hotspot
-src/fat/bmz.*         simulierte Brandmelderzentrale, Szenarien, Protokoll, Profile
-src/fat/vorlagen.h    eingebaute Beispielobjekte (Schule, Pflegeheim, Logistik, Hotel)
-src/fat/web*.         Ausbilder-Web-Oberfläche (eingebettet)
-src/fbf/main.cpp      Feuerwehr-Bedienfeld
-examples/             Beispiel-Konfigurationen als JSON-Dateien
-tools/sim/            PC-Simulator (Screenshots + Logik-Prüfungen)
-tools/flasher/        Browser-Web-Flasher (ESP Web Tools)
-docs/img/             Screenshots
+```bash
+# Alle 8 Varianten bauen und statische Web-Flasher-Seite (ESP Web Tools) erzeugen
+pio run -e fat -e fat_rot -e fbf -e fbf_norm -e fat_st7789 -e fat_st7789_rot -e fbf_st7789 -e fbf_st7789_norm
+python3 tools/flasher/build_flasher.py dist/flasher
+python3 -m http.server 8000 --directory dist/flasher   # im Browser: http://localhost:8000
 ```
 
-## Fehlersuche
+In GitHub Actions baut [`.github/workflows/ci.yml`](.github/workflows/ci.yml) bei jedem Push auf `main` automatisch den Simulator, alle 8 Firmware-Varianten sowie das Web-Flasher-Paket (Artefakt `fatbox-webflasher`), und veröffentlicht es bei aktiviertem GitHub Pages automatisch.
 
-| Problem | Lösung |
-|---------|--------|
-| Touch trifft daneben | Beim Start Bildschirm berühren → kalibrieren |
-| Farben invertiert (weiß statt schwarz, cyan statt rot) | Beim Startbild berühren → kalibrieren → Farbtest „NEIN“ (wird gespeichert) |
-| FBF-Bild steht auf dem Kopf (oder FAT) | Im Web-Flasher *180° gedreht* wählen bzw. `FATBOX_ROTATION` in `platformio.ini` (1 = normal, 3 = 180° gedreht) beim jeweiligen Gerät anpassen; die Touch-Kalibrierung wird automatisch umgerechnet |
-| Bild komplett gestört | `fat_st7789` / `fbf_st7789` flashen |
-| FBF zeigt „KEINE BMZ“ | FAT eingeschaltet? Gleiche `FATBOX_NET_ID`/`FATBOX_CHANNEL` in beiden Builds? |
-| Kein Ton | Lautsprecher an **SPEAK**, Lautstärke und „stumm“ in der Web-Oberfläche prüfen |
-| Leises Ticken im Lautsprecher in Ruhe | Der CYD-Verstärker (SC8002B) ist dauerhaft aktiv und fängt Funk-Impulse auf; Sendeleistung mit `-DFATBOX_TX_POWER=WIFI_POWER_13dBm` senken oder Serienwiderstand (ca. 47–100 Ω) in die Lautsprecherleitung setzen |
-| Web-Seite lädt nicht | Mobile Daten am Handy ausschalten, http://192.168.4.1 direkt aufrufen |
+### Projektstruktur
 
-## Ideen für später
+```text
+platformio.ini        8 Build-Umgebungen (FAT/FBF × ILI9341/ST7789 × Normal/180°)
+src/common/           Gemeinsamer Code: Pins, ESP-NOW-Protokoll, Display/Touch, Ton, RGB-LED
+src/fat/main.cpp      FAT-Anzeige nach DIN 14662, Funk zur FBF, WLAN-Access-Point
+src/fat/bmz.*         Simulierte BMZ: Melder, Tag/Nacht, Szenarien, Protokoll, Vorlagen/Profile
+src/fat/vorlagen.h    Eingebaute Übungsobjekte im PROGMEM (Pflegeheim, Logistik, Hotel)
+src/fat/web.*         Eingebetteter Webserver + komplette Ausbilder-Web-Oberfläche
+src/fbf/main.cpp      FBF-Bedienfeld nach DIN 14661 + Blitzleuchte + Hausalarm-Hupen
+examples/             Beispielobjekte als exportierbare .json-Dateien
+tools/sim/            PC-Simulator, Unit-/Integrationsprüfungen und Playwright-Vorschau
+tools/flasher/        Statische Web-Flasher-Oberfläche (ESP Web Tools) + Build-Skript
+docs/img/             Alle aktuellen Hardware- und Smartphone-Screenshots
+```
 
-- Freischaltelement (FSE) und Feuerwehr-Schlüsseldepot (FSD) als weitere Station
-- Laufkarten-Anzeige als Bild
+---
 
-## Neu in 1.2 (Details)
+## 10. Versionshistorie & Lizenz
 
-- **Einstellungen** im Konfig-JSON unter `einstellungen`: `fatText` (`"melder"` = Meldertext in Zeile 2 des FAT, `"gruppe"` = Gruppentext), `ausbilderZeile` (WLAN-/Funk-Statuszeile am FAT ein/aus, auch per Schalter im Live-Tab), `erkundungszeit` (Sekunden bis zur ÜE im Tagbetrieb, `0` = Nachtbetrieb/sofort) und `webPin` (optionale PIN für alle Schreib-Zugriffe der Web-Oberfläche; leer = aus).
-- **Vorlagen & eigene Profile:** 4 eingebaute Objekte (*Grundschule*, *Pflegeheim*, *Logistik*, *Hotel*) sowie bis zu 6 eigene Profile im Flash (`LittleFS`), dazu visuelle Baukästen für Szenarien und Meldergruppen.
+### Neu in 1.3
+
+- **Überarbeitete Ausbilder-Weboberfläche:** Live-FAT mit echten Tasten, 1-Tap-Ton-Popover, Live-Szenario-Steuerleiste sowie Anzeige der Firmware-Version in der Kopfleiste.
+- **Visuelle Baukästen:** Szenarien-Baukasten und Meldergruppen-Editor (mit Live-20-Zeichen-Zähler), eingeklappter JSON-Experten-Editor mit Prüfen & Formatieren sowie bidirektionale Live↔Konfig-Synchronisierung.
+- **Vorlagen & eigene Profile:** 4 eingebaute Objekte (*Grundschule*, *Pflegeheim*, *Logistik*, *Hotel*) sowie bis zu 6 eigene speicherbare Profile im Flash (`LittleFS`).
+- **Tag-/Nachtbetrieb:** konfigurierbare `erkundungszeit` unter `einstellungen` (`0` = Nachtbetrieb/sofort, sonst Erkundungs-Countdown bis zur ÜE mit sofortiger Übersteuerung bei `HFM`, `LA` und Folgemeldungen).
 - **Nachbesprechung:** automatische relative Einsatzzeiten (`+mm:ss` ab Erstmeldung) im Protokoll und Text-Export.
-- **Browser-Web-Flasher:** automatischer Build aller 8 Hardware-/Rotations-Varianten (`tools/flasher/`) in GitHub Actions.
+- **Hardware & Browser-Web-Flasher:** 180°-Einbaulage (`FATBOX_ROTATION`) und automatischer Web-Flasher-Build (`tools/flasher/`) für alle 8 Hardware-/Rotations-Varianten in GitHub Actions.
+- **Ton & Anzeige:** leiserer Tastenklick, 20-kHz-Backlight-PWM und flackerfreie Tasten-Darstellung beim Betätigen.
+- **Funkprotokoll bleibt Version 2:** Ein FBF mit v1.2.0 bleibt funkkompatibel; für die neue Versionsanzeige im Startbild einfach beide Geräte neu flashen.
+
+<details>
+<summary><b>Neu in 1.2 (Details)</b></summary>
+
+- **Einstellungen** im Konfig-JSON unter `einstellungen`: `fatText` (`"melder"` = Meldertext in Zeile 2 des FAT, `"gruppe"` = Gruppentext), `ausbilderZeile` (WLAN-/Funk-Statuszeile am FAT ein/aus, auch per Schalter im Live-Tab) und `webPin` (optionale PIN für alle Schreib-Zugriffe der Web-Oberfläche; leer = aus).
 - **ÜE prüfen** ist ein Impuls von ca. 4 s und rastet nicht mehr ein.
 - **„Akustische Signale ab“** bleibt eingerastet; eine Folgemeldung löst die Hupe erneut aus.
 - Web-Klicks auf FBF-Tasten beachten die Tastensperre (Feuerwehrschlüssel nötig).
 - Szenarien werden beim Speichern der Konfig geprüft (Aktionen, MG, Melder); fehlerhafte Konfigurationen werden mit Zeilenangabe abgelehnt.
 - Die Web-API ist geteilt: `/api/state` (klein, mit Log-Delta) und `/api/stamm` (Gruppen/Szenarien).
-- **Protokollversion 2:** nach dem Update **beide** Geräte (fat und fbf) neu flashen.
+- **Protokollversion 2:** bei Update von 1.0/1.1 **beide** Geräte (`fat` und `fbf`) neu flashen.
 - Hinweis: Das Projekt ist auf `espressif32@6.9.0` (Arduino 2.0.x) festgenagelt. Bei einem Wechsel auf 3.x ändern sich u. a. `ledcSetup`/`ledcAttachPin` (→ `ledcAttach`) und die Signatur des ESP-NOW-Empfangs-Callbacks (`esp_now_recv_cb_t`).
 
-## Lizenz und Hinweis
+</details>
 
-FATbox steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE): Nutzen, Nachbauen und Ändern sind für **nicht-kommerzielle** Zwecke erlaubt (z. B. Feuerwehr, Verein, Schule, Hobby). Kommerzielle Nutzung braucht die ausdrückliche Erlaubnis des Urhebers. Bibliotheken wie TFT_eSPI oder ArduinoJson behalten ihre eigenen Lizenzen.
+### Lizenz und Hinweis
+
+FATbox steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE): Nutzen, Nachbauen und Ändern sind für **nicht-kommerzielle** Zwecke erlaubt (z. B. Feuerwehr, Verein, Schule, Hobby). Kommerzielle Nutzung braucht die ausdrückliche Erlaubnis des Urhebers. Verwendete Bibliotheken wie TFT_eSPI, XPT2046_Touchscreen oder ArduinoJson behalten ihre eigenen Lizenzen.
 
 **FATbox ist ein Trainingssimulator und kein echtes Brandmeldesystem.** Es darf nicht zur Branderkennung oder Alarmierung im Ernstfall verwendet werden.
-

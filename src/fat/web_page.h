@@ -683,7 +683,7 @@ function renderSzen(){
           ${run?`<button class="btn sm y" onclick="cmd({c:'szenstop'})">Stopp</button>`:`<button class="btn sm r" onclick="szStart(${i})">Start</button>`}
         </h3>
         <div class="dim">${esc(s.beschreibung)}</div>
-        ${tl?`<details ${op?'open':''} ontoggle="toggleSzenTl(${i},this)" style="margin-top:6px"><summary>Ablauf (${s.schritte} Schritte)</summary><ul class="tl">${tl}</ul></details>`:''}
+        ${tl?`<details ${op?'open':''} ontoggle="toggleSzenTl(${i},this)" style="margin-top:6px"><summary>Ablauf (${s.schritte} Schritt${s.schritte==1?'':'e'})</summary><ul class="tl">${tl}</ul></details>`:''}
       </div>`;
     }).join('');
 }
