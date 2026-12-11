@@ -73,6 +73,7 @@ class Bmz {
   String objekt, adresse, wlanSsid, wlanPass;
   bool   schluesselNoetig = true;
   uint8_t lautstaerke = 60;
+  uint16_t erkundungszeit = 0;  // Sekunden (0 = Nachtbetrieb/sofort, 1..600 = Tagbetrieb)
   std::vector<Gruppe>   gruppen;
   std::vector<Szenario> szenarien;
 
@@ -92,6 +93,7 @@ class Bmz {
   String webPin;               // leer = kein PIN für die Web-Oberfläche
   uint32_t lampentestBis = 0;      // 0 = kein Test; wird in update() beim Ablauf zurückgesetzt
   uint32_t uePruefBis = 0;         // 0 = kein Prüfimpuls; ÜE prüfen löst nur kurz aus
+  uint32_t ueVerzoegertBis = 0;    // 0 = aus; Zeitpunkt für verzögerte ÜE-Auslösung im Tagbetrieb
   uint32_t rueckstellLedBis = 0;   // Nachleuchten der FBF-LED nach Rückstellung an der BMZ
   uint32_t fbfLastSeen = 0;
 
@@ -112,10 +114,15 @@ class Bmz {
   void begin();
   void update();               // in loop(): Szenarien, verzögerte Wiederauslösung
 
-  // ---- Konfiguration ----
+  // ---- Konfiguration & Profile ----
   bool   applyConfig(const String& json, String& fehler);
   bool   saveConfig(const String& json, String& fehler);
   void   restoreDefaultConfig();
+  bool   ladeVorlage(const String& id, String& fehler);
+  bool   saveProfile(const String& name, String& fehler);
+  bool   loadProfile(const String& id, String& fehler);
+  bool   deleteProfile(const String& id, String& fehler);
+  void   profilesJson(JsonDocument& doc) const;
   String configJson() const { return configText; }
   static const char* defaultConfig();
 
@@ -130,6 +137,8 @@ class Bmz {
   void kaltstart();
   void summerQuittieren(const char* quelle);
   void lampentest();
+  void setErkundungszeit(uint16_t sek, const char* quelle = nullptr);
+  void ueSofortAusloesen(const char* quelle);
 
   // ---- Szenarien ----
   void startSzenario(int index);
@@ -146,6 +155,7 @@ class Bmz {
   String   melderText(const Gruppe& g, uint8_t m) const;
   bool     melderAktiv(uint16_t mg, uint8_t m) const;
   bool     hupenAktiv() const { return !feuer.empty() && (!akustikAb || hupeFolge); }
+  uint16_t erkundungsRestSek() const;
   // Überlaufsicher: lampentestBis wird in update() auf 0 gesetzt, sobald der Test endet
   bool     rueckstellLedAktiv() const;
   bool     lampentestAktiv() const { return lampentestBis && (int32_t)(lampentestBis - millis()) > 0; }

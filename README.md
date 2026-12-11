@@ -39,6 +39,12 @@ Die beiden Geräte funken direkt per **ESP-NOW** miteinander, es wird kein exter
 
 ## Flashen
 
+### Option A: Direkt im Browser (Web-Flasher, ohne Installation)
+
+Mit **Chrome** oder **Microsoft Edge** lassen sich beide CYDs direkt per USB-Kabel über die [Web-Flasher-Seite](https://lukemaster94.github.io/FATbox/) bespielen (sobald GitHub Pages unter *Settings → Pages → Source: GitHub Actions* aktiv ist; alternativ das CI-Artefakt `fatbox-webflasher` aus GitHub Actions entpacken und z. B. per `python3 -m http.server` lokal aufrufen). Dort können **Rolle** (`FAT` / `FBF`), **Display-Treiber** (`ILI9341` / `ST7789`) und **Einbaulage** (`Normal` / `180° gedreht`) einfach ausgewählt werden – bei Updates bleiben Touch-Kalibrierung und gespeicherte Objekte erhalten.
+
+### Option B: Über PlatformIO (VS Code / CLI)
+
 Voraussetzung: [VS Code](https://code.visualstudio.com/) mit der Erweiterung **PlatformIO**, oder die PlatformIO-CLI.
 
 ```bash
@@ -91,6 +97,7 @@ Serielle Ausgabe (Ereignisprotokoll in Echtzeit): `pio device monitor -e fat`
 | Folgealarm | Summer am FAT und akustische Signale ertönen erneut, auch nach *Akustische Signale ab* (zum erneuten Abstellen den eingerasteten Schalter lösen und wieder betätigen) |
 | Störung / Abschaltung | am FAT nur blinkende Sammel-LED, abrufbar über *Anzeigeebene*; kein FAT-Summer (DIN 14662) |
 | Gruppe abgeschaltet | Auslösung erzeugt keine Meldung (steht im Protokoll) |
+| Tagbetrieb (Erkundungszeit) | Bei Erstmeldung eines automatischen Melders läuft zunächst der Erkundungs-Countdown bis die ÜE auslöst; Handfeuermelder (`HFM`), Löschanlagen (`LA`) und Folgemeldungen übersteuern sofort auf ÜE-Auslösung |
 | BMZ rückstellen | löscht Brandmeldungen, ÜE und Löschanlage. Melder mit „Rauch steht noch an“ lösen nach ca. 8 s **erneut** aus, bis der Ausbilder sie zurücksetzt |
 | ÜE prüfen | löst die ÜE für ca. 4 s aus (Prüfimpuls), außer bei *ÜE ab* |
 | Löschanlage (Typ `LA`) | zusätzlich Anzeige *Löschanlage ausgelöst* |
@@ -98,17 +105,23 @@ Serielle Ausgabe (Ereignisprotokoll in Echtzeit): `pio device monitor -e fat`
 ### Ausbilder-Web-Oberfläche
 
 - **Kopfleiste & Live-Szenario-Balken:** zeigt Objekt, FBF-Schlüsselstatus, Uhrzeit und einen **1-Tap-Ton-Button** (Alles stumm, FAT-Summer / FBF-Hupen einzeln stumm, Lautstärke). Läuft ein Szenario, erscheint auf allen Tabs eine Steuerleiste mit Countdown zum nächsten Schritt, **Pause/Weiter**, **Schritt vorziehen** und **Stopp**.
-- **Live:** Spiegel von FAT (inkl. bedienbarer Tasten *▲ / ▼*, *Anzeigeebene*, *Summer ab*, *Lampentest*) und FBF (mit sichtbarer Schlüsselsperre), dazu *An der BMZ rückstellen* (Betreiber), *Kaltstart* und aufklappbare *Störungen der Zentrale*.
+- **Live:** Spiegel von FAT (inkl. bedienbarer Tasten *▲ / ▼*, *Anzeigeebene*, *Summer ab*, *Lampentest*) und FBF (mit sichtbarer Schlüsselsperre), dazu *An der BMZ rückstellen* (Betreiber), **Tag-/Nachtbetrieb** (Erkundungszeit mit Live-Countdown und *ÜE sofort auslösen*), *Kaltstart* und aufklappbare *Störungen der Zentrale*.
 - **Melder:** Volltextsuche (Raum, MG, Laufkarte) und Schnellfilter (*Aktiv/Gestört*, *Handfeuermelder*, *EG*, *OG*, *Zwischendecke*). Zeigt pro Melder klar, ob noch Rauch/HFM ansteht (*🔥 steht an*, antippen zum Beruhigen) oder ob die Meldung bereits *✓ rückstellbar* ist.
-- **Szenarien:** vordefinierte Übungsabläufe mit aufklappbarer Schritt-Timeline und Live-Fortschritt.
-- **Protokoll:** farbig gegliedertes Nachbesprechungs-Protokoll mit Filtern (*Alarme*, *Trupp FAT/FBF*, *Störung/Abschaltung*) und `.txt`-Download.
-- **Konfig:** Komfort-Formular für Schnell-Einstellungen (Objekt, FAT-Zeile 2, Schlüsselpflicht, Web-PIN, WLAN), `.json`-Datei-Export/Import sowie der Experten-JSON-Editor für Meldergruppen und Szenarien.
+- **Szenarien:** vordefinierte Übungsabläufe mit aufklappbarer Schritt-Timeline, Live-Fortschritt und **visuellem Szenarien-Baukasten** (*+ Neues Szenario* / *✎ Bearbeiten* mit Auswahlfeldern statt JSON).
+- **Protokoll:** farbig gegliedertes Nachbesprechungs-Protokoll mit automatischen **Einsatz-Zeitstempeln (`+mm:ss` ab Erstmeldung)**, Filtern (*Alarme*, *Trupp FAT/FBF*, *Störung/Abschaltung*) und `.txt`-Download.
+- **Konfig:** **1-Klick-Objekt-Vorlagen** + bis zu **6 speicherbare Objekt-Profile** direkt auf der FATbox, Schnell-Einstellungs-Formular, **visueller Meldergruppen-Editor** (mit Live-20-Zeichen-Zähler), `.json`-Datei-Export/Import sowie eingeklappter Experten-JSON-Editor mit Syntax-/Verweisprüfung.
 
-## Konfiguration
+## Konfiguration & Beispielobjekte
 
-Mitgeliefert ist ein reales Objekt: die **Schule am Lindenhof** mit 50 Brand-Meldergruppen und 167 Meldern. Gruppen- und Meldertexte stammen aus der Anlagenprogrammierung der BMZ, auf 20 Zeichen gekürzt; Laufkarte = MG-Nummer. Die 12 Szenarien spielen in diesem Objekt:
+Neben der voreingestellten **Schule am Lindenhof** (50 MG, 12 Szenarien) sind drei weitere komplette Übungsobjekte mit je 5 Szenarien eingebaut (direkt offline unter **Konfig → Objekt-Vorlagen** ladbar und als Dateien unter [examples/](examples/)):
 
-| Szenario | Lernziel |
+- **Seniorenzentrum St. Elisabeth** (`examples/pflegeheim_st_elisabeth.json`, 10 MG – Stationen, Demenz, Wäscherei, Technik)
+- **Rhein-Neckar Logistik GmbH** (`examples/logistik_rhein_neckar.json`, 9 MG – Hochregallager, Sprinkler, Gaslöschung Server, Gefahrstoff)
+- **Parkhotel Kurpfalz** (`examples/parkhotel_kurpfalz.json`, 9 MG – Großküche, Festsaal mit Nebelmaschine, Gästezimmer, Tiefgarage/Wallbox)
+
+Eigene Konfigurationen lassen sich über die Web-Oberfläche bequem per Baukasten zusammenstellen oder auf Wunsch als eigenes Profil direkt auf der FATbox speichern.
+
+| Szenario (Standardobjekt) | Lernziel |
 |----------|----------|
 | Küchenbrand Küche/Forschung / Brandausbreitung Werkraum | erste/letzte Meldung lesen, *weitere Meldungen* blättern, Ausbreitung erkennen |
 | Täuschungsalarm Sekretariat | Erkundung, Rückstellung am FBF |
@@ -117,14 +130,15 @@ Mitgeliefert ist ein reales Objekt: die **Schule am Lindenhof** mit 50 Brand-Mel
 | ÜE ab wegen Bauarbeiten | gelbe LED *ÜE ab*: keine Weiterleitung an die Leitstelle |
 | Revision / Störung und Brand / Netzausfall | Störungen und Abschaltungen über *Anzeigeebene* abrufen |
 | Brand im BMZ-Raum | Zentrale selbst betroffen (das Objekt hat keine Löschanlage) |
- Eigene Objekte werden in der Web-Oberfläche unter **Konfig** eingetragen:
+
+JSON-Format für den Experten-Editor / Datei-Import:
 
 ```json
 {
   "objekt": "Musterfirma GmbH",
   "adresse": "Industriestr. 5, 12345 Musterstadt",
   "wlan": { "ssid": "", "passwort": "feuerwehr112" },
-  "einstellungen": { "lautstaerke": 60, "fbfSchluessel": true },
+  "einstellungen": { "lautstaerke": 60, "fbfSchluessel": true, "erkundungszeit": 0 },
   "gruppen": [
     { "mg": 1, "text": "EG Lager",        "typ": "RM",  "lk": 1, "melder": 4 },
     { "mg": 2, "text": "EG Treppenhaus",  "typ": "HFM", "lk": 1, "melder": ["Eingang", "Ausgang Hof"] },
@@ -148,7 +162,7 @@ Mitgeliefert ist ein reales Objekt: die **Schule am Lindenhof** mit 50 Brand-Mel
 | `melder` | Anzahl der Melder **oder** Liste mit Einbauorten |
 | `wlan.ssid` | leer = automatisch `FATbox-XXXX`; Passwort mind. 8 Zeichen (sonst offenes WLAN) |
 | Szenario-`t` | Sekunden nach dem Start |
-| `aktion` | `alarm`, `stoerung`, `stoerung_aus`, `abschalten`, `einschalten`, `systemstoerung` (mit `text`), `systemstoerung_aus`, `rueckstellen` (Betreiber an der BMZ), `melder_aus` (Melder sieht keinen Rauch mehr; ohne `m` = ganze Gruppe), `ue_ab`, `akustik_ab`, `bfs_ab` (Betreiber schaltet an der BMZ ab) |
+| `aktion` | `alarm`, `loeschanlage`, `stoerung`, `stoerung_aus`, `abschalten`, `einschalten`, `systemstoerung` (mit `text`), `systemstoerung_aus`, `rueckstellen` (Betreiber an der BMZ), `melder_aus` (Melder sieht keinen Rauch mehr; ohne `m` = ganze Gruppe), `ue_ab`, `akustik_ab`, `bfs_ab` (Betreiber schaltet an der BMZ ab) |
 | `bleibt` | `true` (Standard): Melder sieht weiter Rauch und löst nach dem Rückstellen erneut aus |
 
 Das FAT zeigt wie ein echtes Tableau nur **20 Zeichen pro Zeile** – Gruppen- und Störungstexte daher möglichst kurz halten. Umlaute werden auf beiden Displays dargestellt.
@@ -179,13 +193,16 @@ Voraussetzungen: `g++`, Python 3 mit Pillow, einmalig `pio pkg install -e fat`. 
 ## Projektstruktur
 
 ```
-platformio.ini        Build-Umgebungen fat / fbf (+ ST7789-Varianten)
+platformio.ini        Build-Umgebungen fat / fbf (+ ST7789- & Rotations-Varianten)
 src/common/           gemeinsam: Pins, Funkprotokoll, Display/Touch, Ton, UI-Helfer
 src/fat/main.cpp      FAT-Oberfläche, Funk zur FBF, WLAN-Hotspot
-src/fat/bmz.*         simulierte Brandmelderzentrale, Szenarien, Protokoll, Konfiguration
+src/fat/bmz.*         simulierte Brandmelderzentrale, Szenarien, Protokoll, Profile
+src/fat/vorlagen.h    eingebaute Beispielobjekte (Schule, Pflegeheim, Logistik, Hotel)
 src/fat/web*.         Ausbilder-Web-Oberfläche (eingebettet)
 src/fbf/main.cpp      Feuerwehr-Bedienfeld
+examples/             Beispiel-Konfigurationen als JSON-Dateien
 tools/sim/            PC-Simulator (Screenshots + Logik-Prüfungen)
+tools/flasher/        Browser-Web-Flasher (ESP Web Tools)
 docs/img/             Screenshots
 ```
 
@@ -195,7 +212,7 @@ docs/img/             Screenshots
 |---------|--------|
 | Touch trifft daneben | Beim Start Bildschirm berühren → kalibrieren |
 | Farben invertiert (weiß statt schwarz, cyan statt rot) | Beim Startbild berühren → kalibrieren → Farbtest „NEIN“ (wird gespeichert) |
-| FBF-Bild steht auf dem Kopf (oder FAT) | `FATBOX_ROTATION` in `platformio.ini` (1 = normal, 3 = 180° gedreht) beim jeweiligen Gerät anpassen, neu flashen; die Touch-Kalibrierung wird automatisch umgerechnet |
+| FBF-Bild steht auf dem Kopf (oder FAT) | Im Web-Flasher *180° gedreht* wählen bzw. `FATBOX_ROTATION` in `platformio.ini` (1 = normal, 3 = 180° gedreht) beim jeweiligen Gerät anpassen; die Touch-Kalibrierung wird automatisch umgerechnet |
 | Bild komplett gestört | `fat_st7789` / `fbf_st7789` flashen |
 | FBF zeigt „KEINE BMZ“ | FAT eingeschaltet? Gleiche `FATBOX_NET_ID`/`FATBOX_CHANNEL` in beiden Builds? |
 | Kein Ton | Lautsprecher an **SPEAK**, Lautstärke und „stumm“ in der Web-Oberfläche prüfen |
@@ -204,13 +221,15 @@ docs/img/             Screenshots
 
 ## Ideen für später
 
-- Tag-/Nachtbetrieb mit Erkundungszeit (Verzögerung der ÜE)
 - Freischaltelement (FSE) und Feuerwehr-Schlüsseldepot (FSD) als weitere Station
 - Laufkarten-Anzeige als Bild
 
 ## Neu in 1.2 (Details)
 
-- **Einstellungen** im Konfig-JSON unter `einstellungen`: `fatText` (`"melder"` = Meldertext in Zeile 2 des FAT, `"gruppe"` = Gruppentext), `ausbilderZeile` (WLAN-/Funk-Statuszeile am FAT ein/aus, auch per Schalter im Live-Tab) und `webPin` (optionale PIN für alle Schreib-Zugriffe der Web-Oberfläche; leer = aus).
+- **Einstellungen** im Konfig-JSON unter `einstellungen`: `fatText` (`"melder"` = Meldertext in Zeile 2 des FAT, `"gruppe"` = Gruppentext), `ausbilderZeile` (WLAN-/Funk-Statuszeile am FAT ein/aus, auch per Schalter im Live-Tab), `erkundungszeit` (Sekunden bis zur ÜE im Tagbetrieb, `0` = Nachtbetrieb/sofort) und `webPin` (optionale PIN für alle Schreib-Zugriffe der Web-Oberfläche; leer = aus).
+- **Vorlagen & eigene Profile:** 4 eingebaute Objekte (*Grundschule*, *Pflegeheim*, *Logistik*, *Hotel*) sowie bis zu 6 eigene Profile im Flash (`LittleFS`), dazu visuelle Baukästen für Szenarien und Meldergruppen.
+- **Nachbesprechung:** automatische relative Einsatzzeiten (`+mm:ss` ab Erstmeldung) im Protokoll und Text-Export.
+- **Browser-Web-Flasher:** automatischer Build aller 8 Hardware-/Rotations-Varianten (`tools/flasher/`) in GitHub Actions.
 - **ÜE prüfen** ist ein Impuls von ca. 4 s und rastet nicht mehr ein.
 - **„Akustische Signale ab“** bleibt eingerastet; eine Folgemeldung löst die Hupe erneut aus.
 - Web-Klicks auf FBF-Tasten beachten die Tastensperre (Feuerwehrschlüssel nötig).

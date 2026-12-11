@@ -1,0 +1,55 @@
+{
+  "objekt": "Seniorenzentrum St. Elisabeth",
+  "adresse": "Klosterweg 12, 12345 Musterstadt",
+  "wlan": { "ssid": "", "passwort": "feuerwehr112" },
+  "einstellungen": { "lautstaerke": 60, "fbfSchluessel": true },
+  "gruppen": [
+    {"mg": 1, "text": "EG Empfang / Foyer", "typ": "RM", "lk": 1, "melder": ["Windfang Eingang", "Empfangstresen", "Wartebereich", "Verwaltung Büro"]},
+    {"mg": 2, "text": "EG Küche / Speises.", "typ": "WM", "lk": 2, "melder": ["Ausgabetheke", "Spülküche", "Speisesaal Nord", "Kühlraum Vorraum"]},
+    {"mg": 3, "text": "EG Wohnbereich 1", "typ": "RM", "lk": 3, "melder": ["Flur WB 1 West", "Zimmer 101", "Zimmer 102", "Zimmer 103", "Teeküche WB 1", "Stützpunkt WB 1"]},
+    {"mg": 4, "text": "OG Wohnbereich 2", "typ": "RM", "lk": 4, "melder": ["Flur WB 2 Ost", "Zimmer 201", "Zimmer 202", "Zimmer 203", "Zimmer 204", "Aufenthaltsraum OG"]},
+    {"mg": 5, "text": "OG Demenzstation", "typ": "RM", "lk": 5, "melder": ["Rundflur Demenz", "Zimmer 210", "Zimmer 211", "Therapieraum"]},
+    {"mg": 6, "text": "UG Wäscherei / Lager", "typ": "RM", "lk": 6, "melder": ["Trocknerraum", "Mangel / Bügeln", "Wäschelager", "Pflegelager UG"]},
+    {"mg": 7, "text": "UG Technikzentrale", "typ": "WM", "lk": 7, "melder": ["Heizzentrale", "NSHV Elektroraum", "Notstromaggregat", "Aufzugsmaschinenr."]},
+    {"mg": 8, "text": "DG Lüftungszentrale", "typ": "RM", "lk": 8, "melder": ["Lüftungsgerät Ost", "Lüftungsgerät West", "Abluftkanal Küche"]},
+    {"mg": 21, "text": "HFM EG Flure", "typ": "HFM", "lk": 21, "melder": ["HFM Haupteingang", "HFM Ausgang Garten", "HFM Treppenraum A"]},
+    {"mg": 22, "text": "HFM OG Stationen", "typ": "HFM", "lk": 22, "melder": ["HFM Stützpunkt OG", "HFM Treppenraum B", "HFM Balkon West"]}
+  ],
+  "szenarien": [
+    { "name": "Teeküche Toast (Täuschung)",
+      "beschreibung": "Angebrannter Toast in Teeküche Wohnbereich 1 (Fehlalarm). Nach Erkundung rückstellbar.",
+      "schritte": [
+        {"t": 0, "aktion": "alarm", "mg": 3, "m": 5, "bleibt": false}
+      ] },
+    { "name": "Zimmerbrand OG mit Flurverrauchung",
+      "beschreibung": "Brand in Zimmer 201 im OG, Ausbreitung in den Flur WB 2, Pflegekraft drückt HFM am Stützpunkt.",
+      "schritte": [
+        {"t": 0, "aktion": "alarm", "mg": 4, "m": 2},
+        {"t": 45, "aktion": "alarm", "mg": 4, "m": 1},
+        {"t": 75, "aktion": "alarm", "mg": 22, "m": 1}
+      ] },
+    { "name": "Trocknerbrand Wäscherei (voreilige Rückst.)",
+      "beschreibung": "Schwelbrand im Trocknerraum UG. Betreiber stellt nach 35 s vorzeitig zurück (erneute Auslösung!), nach 2:30 min belüftet.",
+      "schritte": [
+        {"t": 0, "aktion": "alarm", "mg": 6, "m": 1},
+        {"t": 35, "aktion": "rueckstellen"},
+        {"t": 60, "aktion": "alarm", "mg": 6, "m": 3},
+        {"t": 150, "aktion": "melder_aus", "mg": 6}
+      ] },
+    { "name": "Nachtschicht mit Netzausfall",
+      "beschreibung": "Netzausfall Notstrom und danach Brandmeldung auf der Demenzstation OG.",
+      "schritte": [
+        {"t": 0, "aktion": "systemstoerung", "text": "Netzausfall Notstrom"},
+        {"t": 20, "aktion": "alarm", "mg": 5, "m": 2},
+        {"t": 100, "aktion": "melder_aus", "mg": 5, "m": 2},
+        {"t": 110, "aktion": "systemstoerung_aus", "text": "Netzausfall Notstrom"}
+      ] },
+    { "name": "Wartung Lüftung (ÜE ab aktiv)",
+      "beschreibung": "ÜE ab und DG Lüftungszentrale abgeschaltet – Wärmemelder Spülküche löst ohne Leitstellen-Alarmierung aus.",
+      "schritte": [
+        {"t": 0, "aktion": "ue_ab"},
+        {"t": 0, "aktion": "abschalten", "mg": 8},
+        {"t": 15, "aktion": "alarm", "mg": 2, "m": 2}
+      ] }
+  ]
+}

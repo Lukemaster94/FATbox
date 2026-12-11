@@ -53,6 +53,11 @@ main{padding:10px;max-width:920px;margin:auto}
 .btn:disabled{opacity:.42;pointer-events:none}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:7px}
+.vbtn{background:var(--pn2);border:1px solid var(--bd);border-radius:9px;padding:8px 10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.vbtn:hover{filter:brightness(1.12);border-color:#4b5563}
+.vbtn b{font-size:13.5px}
+.vbtn small{font-size:11.5px;color:var(--dim)}
 .haus{background:var(--haus);border:1px solid #c5332d;border-radius:10px;padding:10px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
 .lcdw{display:flex;gap:7px;align-items:stretch}
 .lbl{font-size:10px;line-height:1.2;text-align:center;display:flex;flex-direction:column;justify-content:space-around;width:44px;flex:none;opacity:.92}
@@ -96,7 +101,7 @@ main{padding:10px;max-width:920px;margin:auto}
 .dim{color:var(--dim);font-size:12.5px}
 .prog{height:6px;background:#2a2e39;border-radius:3px;overflow:hidden;margin-top:6px}
 .prog b{display:block;height:100%;background:var(--red);width:0;transition:width .3s}
-details summary{cursor:pointer;font-size:13px;font-weight:600;color:#cbd5e1;user-select:none;padding:4px 0}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:#e2e8f0;user-select:none;padding:4px 0;display:flex;align-items:center;gap:7px}
 .tl{margin:6px 0 2px;padding:0;list-style:none;font-size:12.5px;border-left:2px solid var(--bd);margin-left:6px}
 .tl li{padding:3px 0 3px 10px;position:relative;color:var(--dim)}
 .tl li::before{content:"";position:absolute;left:-5px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--pn3);border:1px solid var(--bd)}
@@ -104,8 +109,9 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:#cbd5e1;user
 .tl li.next{color:#fff;font-weight:600}.tl li.next::before{background:var(--yel);border-color:var(--yel)}
 .tl code{font-size:11.5px;color:#e2e8f0}
 .log{font:12.5px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
-.lrow{display:flex;gap:7px;align-items:baseline;padding:5px 6px;border-bottom:1px solid #222630;border-radius:4px}
+.lrow{display:flex;gap:6px;align-items:baseline;padding:5px 6px;border-bottom:1px solid #222630;border-radius:4px;flex-wrap:wrap}
 .lrow .zt{color:var(--dim);flex:none;font-size:11.5px}
+.lrow .rel{color:#86efac;background:rgba(34,197,94,.12);padding:0 5px;border-radius:4px;font-size:11px;font-weight:700;flex:none}
 .lrow .lb{font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;flex:none;font-family:system-ui,sans-serif;text-transform:uppercase}
 .lrow.al{background:rgba(220,38,38,.09)}.lrow.al .lb{background:var(--red);color:#fff}
 .lrow.fw{background:rgba(59,130,246,.1)}.lrow.fw .lb{background:var(--blu);color:#fff}
@@ -113,8 +119,13 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:#cbd5e1;user
 .lrow.sy .lb{background:var(--pn3);color:var(--dim)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:9px}
 .fld{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dim)}
-.fld input,.fld select,input[type=text]{background:#0b0d11;color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:14px;width:100%}
-textarea{width:100%;min-height:360px;background:#090b0e;color:#d1d5db;border:1px solid var(--bd);border-radius:8px;font:12px/1.4 ui-monospace,Consolas,monospace;padding:9px}
+.fld input,.fld select,input[type=text],input[type=number],select{background:#0b0d11;color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;font-size:14px}
+.fld input,.fld select,input[type=text]{width:100%}
+textarea{width:100%;min-height:130px;background:#090b0e;color:#d1d5db;border:1px solid var(--bd);border-radius:8px;font:12.5px/1.4 ui-monospace,Consolas,monospace;padding:9px}
+textarea.big{min-height:320px;font-size:12px}
+.stepbox{background:var(--pn2);border:1px solid var(--bd);border-radius:9px;padding:8px;margin-bottom:7px}
+.mgrow{display:flex;gap:7px;align-items:center;padding:6px 0;border-bottom:1px solid #222630;font-size:13px}
+.mgrow:last-child{border-bottom:0}
 label.chk{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:13.5px;padding:3px 0}
 label.chk input{width:17px;height:17px;accent-color:var(--red);flex:none}
 code{background:#090b0e;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
@@ -185,7 +196,7 @@ code{background:#090b0e;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere
     </div>
     <div class="row" style="margin-top:8px;margin-bottom:0;justify-content:space-between">
       <button class="btn sm" onclick="cmd({c:'lampentest'})">Lampentest FAT + FBF</button>
-      <label class="chk dim"><input type="checkbox" id="zl" onchange="cmd({c:'zeile',an:this.checked?1:0})"> WLAN/Funk-Zeile am FAT</label>
+      <label class="chk dim"><input type="checkbox" id="zl" onchange="setZeile(this.checked)"> WLAN/Funk-Zeile am FAT</label>
     </div>
   </div>
 
@@ -213,11 +224,25 @@ code{background:#090b0e;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere
       <button class="btn r" onclick="cmd({c:'reset'})">An der BMZ rückstellen</button>
       <button class="btn y" onclick="kalt()">Kaltstart (Normalzustand)</button>
     </div>
-    <div class="dim">Betreiber-Rückstellung: die rote LED „BMZ rückstellen“ am FBF leuchtet 15 min nach.</div>
+    <div class="row">
+      <span class="dim">ÜE-Ansteuerung:</span>
+      <select id="erkSel" onchange="setErk(this.value)" style="flex:1;min-width:190px">
+        <option value="0">Nachtbetrieb (ÜE sofort)</option>
+        <option value="30">Tagbetrieb: 30 s Erkundung</option>
+        <option value="60">Tagbetrieb: 60 s Erkundung</option>
+        <option value="120">Tagbetrieb: 120 s Erkundung</option>
+        <option value="180">Tagbetrieb: 180 s Erkundung</option>
+      </select>
+    </div>
+    <div id="erkBox" class="row hide" style="background:var(--yel-bg);border:1px solid #854d0e;border-radius:8px;padding:7px 10px;justify-content:space-between">
+      <span style="color:#fde047;font-weight:600">⏱ Erkundungszeit: noch <b id="erkRest">0</b> s bis ÜE</span>
+      <button class="btn sm r" onclick="cmd({c:'uesofort'})">ÜE sofort auslösen</button>
+    </div>
+    <div class="dim">Betreiber-Rückstellung: rote LED „BMZ rückstellen“ leuchtet 15 min nach. Im Tagbetrieb verzögern einzelne autom. Melder die ÜE (HFM/Folgemeldung sofort).</div>
     <details id="sysDet" style="margin-top:8px">
       <summary>Störungen der Zentrale schalten <span class="tag hide" id="sysCnt"></span></summary>
       <div class="grid" id="sysq" style="margin-top:8px"></div>
-      <div class="row"><input type="text" id="systxt" placeholder="Eigene Störungsmeldung (max. 20 Z.) …" onkeydown="if(event.key==='Enter')sysAdd()"><button class="btn sm y" onclick="sysAdd()">Auslösen</button></div>
+      <div class="row"><input type="text" id="systxt" placeholder="Eigene Störungsmeldung (max. 20 Z.) …" onkeydown="if(event.key==='Enter')sysAdd()" style="flex:1"><button class="btn sm y" onclick="sysAdd()">Auslösen</button></div>
       <div id="syslist"></div>
     </details>
   </div>
@@ -239,7 +264,30 @@ code{background:#090b0e;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere
   <div id="grp"></div>
 </section>
 
-<section id="t-szen" class="hide"><div id="szen"></div></section>
+<section id="t-szen" class="hide">
+  <div class="card">
+    <h3 style="margin-bottom:0"><span class="sp">Übungsszenarien</span><button class="btn sm g" onclick="editSzen(-1)">+ Neues Szenario</button></h3>
+  </div>
+  <div class="card hide" id="szEd">
+    <h3><span class="sp" id="szEdTitle">Szenario bearbeiten</span><button class="btn sm" onclick="closeSzEd()">Abbrechen</button></h3>
+    <div class="fgrid">
+      <div class="fld">Name<input type="text" id="szName" placeholder="z. B. Küchenbrand EG"></div>
+      <div class="fld">Kurzbeschreibung / Lernziel<input type="text" id="szDesc" placeholder="Was soll geübt werden?"></div>
+    </div>
+    <div class="row" style="margin-top:10px;justify-content:space-between">
+      <b style="font-size:13.5px">Schritte (werden automatisch nach Zeit sortiert)</b>
+      <button class="btn sm b" onclick="addSzStep()">+ Schritt</button>
+    </div>
+    <div id="szSteps"></div>
+    <datalist id="sysqDl"></datalist>
+    <div class="row" style="margin-bottom:0">
+      <button class="btn g" onclick="saveSzEd()">Szenario speichern</button>
+      <button class="btn hide" id="szCopyBtn" onclick="copySzEd()">Als Kopie</button>
+      <button class="btn r sm hide" id="szDelBtn" onclick="delSzEd()">Löschen</button>
+    </div>
+  </div>
+  <div id="szen"></div>
+</section>
 
 <section id="t-log" class="hide">
   <div class="card">
@@ -251,6 +299,22 @@ code{background:#090b0e;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere
 
 <section id="t-cfg" class="hide">
   <div class="card">
+    <h3>Objekt-Vorlagen & eigene Profile</h3>
+    <div class="dim" style="margin-bottom:7px">Eingebaute Übungsobjekte direkt offline laden:</div>
+    <div class="vgrid" id="vorlagen"></div>
+    <div style="border-top:1px solid #262b36;margin-top:11px;padding-top:10px">
+      <b style="font-size:13.5px">Eigene Profile auf der FATbox</b>
+      <div class="row"><input type="text" id="prName" maxlength="40" placeholder="Profilname (z. B. Feuerwehrhaus) …" style="flex:1"><button class="btn sm b" onclick="profSave()">Aktuelles speichern</button></div>
+      <div id="profileList" class="dim"></div>
+    </div>
+    <div class="row" style="border-top:1px solid #262b36;margin-top:10px;padding-top:10px;margin-bottom:0">
+      <button class="btn sm" onclick="cfgExport()">⬇ .json exportieren</button>
+      <label class="btn sm" style="cursor:pointer">⬆ .json laden<input type="file" id="cfFile" accept=".json,application/json" class="hide" onchange="cfgImport(this)"></label>
+      <button class="btn sm y" onclick="neustart()">FATbox neu starten</button>
+    </div>
+  </div>
+
+  <div class="card">
     <h3>Schnell-Einstellungen</h3>
     <div class="fgrid">
       <div class="fld">Objektname<input type="text" id="cfObj"></div>
@@ -259,13 +323,14 @@ code{background:#090b0e;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere
         <select id="cfFat"><option value="melder">Meldertext / Einbauort (Standard)</option><option value="gruppe">Immer Gruppentext</option></select>
       </div>
       <div class="fld">Start-Lautstärke (%)<input type="number" id="cfVol" min="0" max="100" step="5"></div>
+      <div class="fld">Erkundungszeit Tagbetrieb (s, 0 = sofort)<input type="number" id="cfErk" min="0" max="600" step="10"></div>
       <div class="fld">WLAN-Name (leer = FATbox-XXXX)<input type="text" id="cfSsid" placeholder="automatisch"></div>
       <div class="fld">WLAN-Passwort (mind. 8 Zeichen)<input type="text" id="cfPass"></div>
       <div class="fld">Ausbilder-PIN für Web-Steuerung<input type="text" id="cfPin" placeholder="leer = kein PIN"></div>
     </div>
     <div class="row" style="margin-top:8px">
       <label class="chk"><input type="checkbox" id="cfKey" checked> Feuerwehrschlüssel am FBF nötig</label>
-      <label class="chk"><input type="checkbox" id="cfZl" checked> WLAN-/Funk-Zeile am FAT anzeigen</label>
+      <label class="chk"><input type="checkbox" id="cfZl" checked onchange="setZeile(this.checked)"> WLAN-/Funk-Zeile am FAT anzeigen</label>
     </div>
     <div class="row" style="margin-bottom:0">
       <button class="btn g" onclick="cfgQuickSave()">Einstellungen speichern</button>
@@ -274,28 +339,57 @@ code{background:#090b0e;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere
   </div>
 
   <div class="card">
-    <h3>Objekt-Datei sichern & laden</h3>
-    <div class="row" style="margin:0">
-      <button class="btn sm" onclick="cfgExport()">⬇ Konfig als .json speichern</button>
-      <label class="btn sm" style="cursor:pointer">⬆ .json-Datei laden<input type="file" id="cfFile" accept=".json,application/json" class="hide" onchange="cfgImport(this)"></label>
-      <button class="btn sm" onclick="cfgDef()">Werkseinstellung</button>
-      <button class="btn sm y" onclick="neustart()">FATbox neu starten</button>
-    </div>
+    <details id="mgEdDet">
+      <summary>Meldergruppen bearbeiten <span class="tag" id="mgCnt">0</span></summary>
+      <div class="row" style="margin-top:8px;justify-content:space-between">
+        <span class="dim">Texte bis 20 Zeichen passen vollständig aufs FAT.</span>
+        <button class="btn sm g" onclick="editMg(-1)">+ Neue Meldergruppe</button>
+      </div>
+      <div class="stepbox hide" id="mgForm" style="margin-top:8px">
+        <div class="fgrid">
+          <div class="fld">MG-Nummer (1–9999)<input type="number" id="mgNr" min="1" max="9999"></div>
+          <div class="fld">Meldertyp
+            <select id="mgTyp">
+              <option value="RM">RM – Rauchmelder</option>
+              <option value="WM">WM – Wärmemelder</option>
+              <option value="FM">FM – Flammenmelder</option>
+              <option value="HFM">HFM – Handfeuermelder</option>
+              <option value="LA">LA – Löschanlage</option>
+              <option value="SO">SO – Sondermelder</option>
+            </select>
+          </div>
+          <div class="fld">Laufkarte (0 = keine)<input type="number" id="mgLk" min="0" max="9999"></div>
+          <div class="fld">Gruppentext <span id="mgTextLen" class="tag">0/20</span><input type="text" id="mgText" oninput="updMgCnt()" placeholder="z. B. EG Flur Nord"></div>
+        </div>
+        <div class="fld" style="margin-top:8px">
+          <span>Melder / Einbauorte (1 Zeile = 1 Melder) <span id="mgMelderInfo" class="dim"></span></span>
+          <textarea id="mgMelder" oninput="updMgCnt()" placeholder="Flur West&#10;Zimmer 101&#10;Zimmer 102"></textarea>
+        </div>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn sm g" onclick="saveMgForm()">Gruppe speichern</button>
+          <button class="btn sm" onclick="closeMgForm()">Abbrechen</button>
+        </div>
+      </div>
+      <div id="mgList" style="margin-top:6px"></div>
+    </details>
   </div>
 
   <div class="card">
-    <h3><span class="sp">Experten-Editor (Gruppen & Szenarien als JSON)</span><span id="cfgmsg" class="dim"></span></h3>
-    <textarea id="cfg" spellcheck="false"></textarea>
-    <div class="row" style="margin-bottom:0">
-      <button class="btn g" onclick="cfgSave()">JSON speichern</button>
-      <button class="btn" onclick="cfgLoad()">Neu laden</button>
-    </div>
-  </div>
-
-  <div class="card dim help">
-    <b>FAT-Anzeige:</b> 4 Zeilen à 20 Zeichen – Gruppen-, Melder- und Störungstexte möglichst ≤ 20 Zeichen.<br>
-    <b>Meldergruppe:</b> <code>{"mg":5,"text":"EG Küche","typ":"RM","lk":3,"melder":["Herd","Flur"]}</code> (oder Anzahl statt Liste). Typen: <code>RM</code>, <code>WM</code>, <code>FM</code>, <code>HFM</code>, <code>LA</code>, <code>SO</code>.<br>
-    <b>Szenario-Schritt:</b> <code>{"t":30,"aktion":"alarm","mg":5,"m":2,"bleibt":true}</code> – Aktionen: <code>alarm</code>, <code>stoerung</code>, <code>stoerung_aus</code>, <code>abschalten</code>, <code>einschalten</code>, <code>systemstoerung</code>, <code>systemstoerung_aus</code>, <code>rueckstellen</code>, <code>melder_aus</code> (ohne <code>m</code> = ganze Gruppe), <code>ue_ab</code>, <code>akustik_ab</code>, <code>bfs_ab</code>.
+    <details id="cfgExpDet" ontoggle="if(this.open&&!$('cfg').value)cfgLoad()">
+      <summary><span class="sp">Experten-Editor (Roh-JSON)</span><span id="cfgmsg" class="dim"></span></summary>
+      <div style="margin-top:8px">
+        <textarea id="cfg" class="big" spellcheck="false"></textarea>
+        <div class="row" style="margin-bottom:8px">
+          <button class="btn g" onclick="cfgSave()">JSON speichern</button>
+          <button class="btn b" onclick="cfgCheckFormat()">Prüfen &amp; Formatieren</button>
+          <button class="btn" onclick="cfgLoad()">Neu laden</button>
+        </div>
+        <div class="dim help">
+          <b>FAT-Anzeige:</b> 4 Zeilen à 20 Zeichen · <b>Meldergruppe:</b> <code>{"mg":5,"text":"EG Küche","typ":"RM","lk":3,"melder":["Herd","Flur"]}</code> · Typen: <code>RM</code>, <code>WM</code>, <code>FM</code>, <code>HFM</code>, <code>LA</code>, <code>SO</code>.<br>
+          <b>Szenario-Schritt:</b> <code>{"t":30,"aktion":"alarm","mg":5,"m":2,"bleibt":true}</code> – Aktionen: <code>alarm</code>, <code>loeschanlage</code>, <code>melder_aus</code>, <code>stoerung</code>, <code>stoerung_aus</code>, <code>abschalten</code>, <code>einschalten</code>, <code>systemstoerung</code>, <code>systemstoerung_aus</code>, <code>rueckstellen</code>, <code>ue_ab</code>, <code>akustik_ab</code>, <code>bfs_ab</code>.
+        </div>
+      </div>
+    </details>
   </div>
 </section>
 </main>
@@ -304,11 +398,19 @@ code{background:#090b0e;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere
 
 <script>
 const $=id=>document.getElementById(id);
-let S=null,G=null,rev=-1,tab='live',timer=null,PIN=localStorage.getItem('pin')||'',LOG=[],logSeq=0;
-let mFilter='all',logFilter='all',openSzen=new Set(),toastTm=null,zeitGesendet=false;
+let S=null,G=null,PR=null,rev=-1,cfgRev=-1,tab='live',timer=null,PIN=localStorage.getItem('pin')||'',LOG=[],logSeq=0;
+let mFilter='all',logFilter='all',openSzen=new Set(),toastTm=null,zeitGesendet=false,szDraft=null,mgEditIdx=-2,lastErk=-1;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const SYSQ=['Netzausfall Notstrom','Akkustörung','Störung ÜE','Erdschluss','Störung Ringleitung','Störung Hauptmelder'];
+const SZ_AK=[
+  ['alarm','Brandmeldung (Melder)'],['loeschanlage','Löschanlage auslösen'],['melder_aus','Rauch abgezogen / beruhigen'],
+  ['stoerung','Störung Meldergruppe'],['stoerung_aus','Störung MG behoben'],
+  ['abschalten','Gruppe abschalten'],['einschalten','Gruppe einschalten'],
+  ['systemstoerung','Zentralenstörung auslösen'],['systemstoerung_aus','Zentralenstörung beheben'],
+  ['rueckstellen','Betreiber stellt BMZ zurück'],['ue_ab','Betreiber: ÜE ab ein'],
+  ['akustik_ab','Betreiber: Akustik ab ein'],['bfs_ab','Betreiber: BFS ab ein']
+];
 
 function toast(msg,cls='',ms=2800){
   clearTimeout(toastTm);const el=$('toast');
@@ -343,11 +445,25 @@ async function api(url,opt={}){
   return r;
 }
 
+function patchCfgSettings(fn){
+  const raw=$('cfg').value;
+  if(!raw||document.activeElement===$('cfg'))return;
+  try{const o=JSON.parse(raw);o.einstellungen=o.einstellungen||{};fn(o.einstellungen);$('cfg').value=JSON.stringify(o,null,2);}catch(e){}
+}
+function setZeile(an){patchCfgSettings(e=>{e.ausbilderZeile=an;});cmd({c:'zeile',an:an?1:0});}
+function setErk(v){const s=Math.max(0,Math.min(600,parseInt(v,10)||0));patchCfgSettings(e=>{e.erkundungszeit=s;});cmd({c:'erk',s});}
+
+async function loadProfiles(){
+  try{PR=await (await fetch('/api/profiles',{cache:'no-store'})).json();renderProfiles();}catch(e){}
+}
+
 async function take(j){
   if(j.logSeq<logSeq){LOG=j.log.slice(-150);logSeq=j.logSeq;}
   else if(j.logSeq>logSeq){const n=j.logSeq-logSeq;if(j.log.length)LOG=LOG.concat(j.log.slice(-n)).slice(-150);logSeq=j.logSeq;}
   if(!G||G.configRev!==j.configRev){G=await (await fetch('/api/stamm',{cache:'no-store'})).json();rev=-1;}
+  if(!PR)loadProfiles();
   S=j;render();
+  if(tab==='cfg'&&cfgRev!==j.configRev&&document.activeElement!==$('cfg'))cfgLoad();
   if(!j.uhrGesetzt&&!zeitGesendet){
     zeitGesendet=true;
     fetch('/api/cmd?log='+logSeq,{method:'POST',body:new URLSearchParams({c:'zeit',t:Math.floor(Date.now()/1000)})})
@@ -386,7 +502,7 @@ function schrittText(st){
   const map={alarm:'Alarm',loeschanlage:'Löschanlage',stoerung:'Störung',stoerung_aus:'Störung behoben',
     abschalten:'Abschalten',einschalten:'Einschalten',systemstoerung:'Zentralenstörung',
     systemstoerung_aus:'Störung behoben',rueckstellen:'Betreiber stellt BMZ zurück',
-    melder_aus:'Rauch abgezogen',ue_ab:'Betreiber: ÜE ab',akustik_ab:'Betreiber: Akustik ab',bfs_ab:'Betreiber: BFS ab'};
+    melder_aus:st.m?'Rauch abgezogen':'Rauch abgezogen (ganze MG)',ue_ab:'Betreiber: ÜE ab',akustik_ab:'Betreiber: Akustik ab',bfs_ab:'Betreiber: BFS ab'};
   const lbl=map[st.a]||st.a;
   return `${lbl}${id?' '+id:''}${ort?' – '+ort:''}${st.txt?' – '+st.txt:''}${st.b===0?' (Täuschungsalarm)':''}`;
 }
@@ -411,6 +527,13 @@ function renderLive(){
   $('fbfSt').textContent=S.fbfVerbunden?(S.schluessel?(S.fbfAufgeschlossen?'aufgeschlossen':'verschlossen'):'in Betrieb'):'nicht verbunden';
   $('fbfSt').className='tag '+(S.fbfVerbunden?(frei?'g':'y'):'r');
   $('fbfHint').textContent=!S.fbfVerbunden?'FBF ist offline – Tasten gesperrt.':(!frei?'FBF ist verschlossen – zum Bedienen erst Schlüssel am FBF 1 s halten.':'Tasten wirken wie am echten FBF (Protokoll: „FBF per Web“).');
+
+  const es=String(S.erkundungszeit||0),sel=$('erkSel');
+  if(![...sel.options].some(o=>o.value===es)){const o=document.createElement('option');o.value=es;o.textContent=`Tagbetrieb: ${es} s Erkundung`;sel.appendChild(o);}
+  if(document.activeElement!==sel)sel.value=es;
+  const rest=S.erkundungsRest||0;
+  $('erkBox').classList.toggle('hide',rest<=0);
+  if(rest>0)$('erkRest').textContent=rest;
 }
 
 function renderSzBar(){
@@ -452,6 +575,7 @@ function render(){
   $('lamps').innerHTML=[
     lamp(S.feuer.length,'r','Brand '+S.feuer.length),
     lamp(S.ueAusgeloest,'r','ÜE ausgelöst'),
+    lamp(S.erkundungsRest>0,'y','Erkundung '+S.erkundungsRest+'s'),
     lamp(S.loeschanlage,'r','Löschanlage'),
     lamp(S.hupen,'r','Hupen'+(S.hupenStumm?' (stumm)':'')),
     lamp(S.stoerungen.length,'y','Störung '+S.stoerungen.length),
@@ -475,11 +599,15 @@ function render(){
 
   renderLive();
   renderSzBar();
-  $('zl').checked=S.ausbilderZeile;$('sst').checked=S.summerStumm;$('hst').checked=S.hupenStumm;
+  $('zl').checked=S.ausbilderZeile;
+  $('cfZl').checked=S.ausbilderZeile;
+  const erkNow=S.erkundungszeit||0;
+  if(erkNow!==lastErk){lastErk=erkNow;$('cfErk').value=erkNow;}
+  $('sst').checked=S.summerStumm;$('hst').checked=S.hupenStumm;
   if(document.activeElement!==$('vol'))$('vol').value=S.lautstaerke;
   $('volv').textContent=S.lautstaerke+' %';
 
-  if(S.rev!==rev){rev=S.rev;renderGruppen();renderSzen();renderSys();}
+  if(S.rev!==rev){rev=S.rev;renderGruppen();renderSzen();renderSys();renderMgList();}
   else if(S.szenario.index>=0&&tab==='szen')renderSzen();
   if(tab==='log')renderLog();
 }
@@ -551,6 +679,7 @@ function renderSzen(){
       return `<div class="card" style="${run?'border-color:var(--red)':''}">
         <h3><span class="sp">${run?'▶ ':''}${esc(s.name)}</span>
           <span class="tag">${s.schritte} Schritt${s.schritte==1?'':'e'} · ${fmt(s.dauer)}</span>
+          <button class="btn sm" onclick="editSzen(${i})" title="Szenario bearbeiten">✎</button>
           ${run?`<button class="btn sm y" onclick="cmd({c:'szenstop'})">Stopp</button>`:`<button class="btn sm r" onclick="szStart(${i})">Start</button>`}
         </h3>
         <div class="dim">${esc(s.beschreibung)}</div>
@@ -559,6 +688,160 @@ function renderSzen(){
     }).join('');
 }
 function szStart(i){if(confirm('Szenario starten? Die Anlage wird vorher zurückgesetzt (Kaltstart).'))cmd({c:'szen',i});}
+
+// ---- Visueller Szenarien-Editor ----
+async function ensureCfg(){
+  if(!$('cfg').value||cfgRev!==(S&&S.configRev))await cfgLoad();
+  try{return JSON.parse($('cfg').value);}catch(e){toast('Konfig konnte nicht geladen werden','err');return null;}
+}
+function normMelderList(g){
+  if(!g)return [{nr:1,text:''}];
+  const mv=g.melder;
+  if(typeof mv==='number')return Array.from({length:Math.max(1,mv)},(_,i)=>({nr:i+1,text:''}));
+  if(Array.isArray(mv)&&mv.length){
+    let nr=0;
+    return mv.map(x=>{if(typeof x==='string')return {nr:++nr,text:x};nr=x.nr||(nr+1);return {nr,text:x.text||''};});
+  }
+  return [{nr:1,text:''}];
+}
+function parseSec(v){
+  const s=String(v??'0').trim();
+  if(/^\d+:\d{1,2}$/.test(s)){const [m,sec]=s.split(':').map(Number);return m*60+sec;}
+  return Math.max(0,parseInt(s,10)||0);
+}
+function stepNeeds(a){
+  return {
+    mg:['alarm','loeschanlage','stoerung','stoerung_aus','abschalten','einschalten','melder_aus'].includes(a),
+    m:['alarm','loeschanlage','melder_aus'].includes(a),
+    bleibt:['alarm','loeschanlage'].includes(a),
+    txt:['systemstoerung','systemstoerung_aus'].includes(a)
+  };
+}
+async function editSzen(i){
+  const o=await ensureCfg();if(!o)return;
+  const g0=(G&&G.gruppen[0])?G.gruppen[0].mg:1;
+  if(i>=0&&o.szenarien&&o.szenarien[i]){
+    const src=o.szenarien[i];
+    szDraft={idx:i,name:src.name||'',beschreibung:src.beschreibung||'',
+      schritte:(src.liste||src.schritte||[]).map(x=>({
+        t:x.t||0,aktion:x.aktion||'alarm',mg:x.mg||g0,
+        m:x.m!==undefined?x.m:(x.aktion==='melder_aus'?0:1),
+        bleibt:x.bleibt!==false,text:x.text||''
+      }))};
+  }else{
+    szDraft={idx:-1,name:'',beschreibung:'',schritte:[{t:0,aktion:'alarm',mg:g0,m:1,bleibt:true,text:''}]};
+  }
+  $('sysqDl').innerHTML=SYSQ.map(x=>`<option value="${esc(x)}">`).join('');
+  $('szEdTitle').textContent=i>=0?'Szenario bearbeiten':'Neues Szenario';
+  $('szName').value=szDraft.name;$('szDesc').value=szDraft.beschreibung;
+  $('szDelBtn').classList.toggle('hide',i<0);
+  $('szCopyBtn').classList.toggle('hide',i<0);
+  $('szEd').classList.remove('hide');
+  renderSzSteps();
+  $('szEd').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function closeSzEd(){$('szEd').classList.add('hide');szDraft=null;}
+function addSzStep(){
+  if(!szDraft)return;
+  const last=szDraft.schritte[szDraft.schritte.length-1];
+  const g0=(G&&G.gruppen[0])?G.gruppen[0].mg:1;
+  szDraft.schritte.push({t:last?(last.t+30):0,aktion:'alarm',mg:last&&last.mg?last.mg:g0,m:1,bleibt:true,text:''});
+  renderSzSteps();
+}
+function updSzStep(k,field,val){
+  if(!szDraft)return;
+  const st=szDraft.schritte[k];
+  if(field==='t'){st.t=parseSec(val);return;}
+  if(field==='text'){st.text=val;const el=$('stCnt'+k);if(el){const n=[...val].length;el.textContent=n+'/20';el.className='tag'+(n>20?' y':'');}return;}
+  if(field==='bleibt'){st.bleibt=!!val;return;}
+  if(field==='mg'){
+    st.mg=parseInt(val,10)||0;
+    const g=G&&G.gruppen.find(x=>x.mg===st.mg);
+    const ms=g?g.melder:[];
+    if(st.aktion==='melder_aus')st.m=0;
+    else if(!ms.some(x=>x.nr===st.m))st.m=ms[0]?ms[0].nr:1;
+    renderSzSteps();return;
+  }
+  if(field==='m'){st.m=parseInt(val,10)||0;return;}
+  if(field==='aktion'){
+    st.aktion=val;
+    const nd=stepNeeds(val);
+    if(nd.mg&&(!st.mg||!(G&&G.gruppen.some(x=>x.mg===st.mg))))st.mg=(G&&G.gruppen[0])?G.gruppen[0].mg:1;
+    if(val==='melder_aus')st.m=0;
+    else if(nd.m&&!st.m)st.m=1;
+    renderSzSteps();
+  }
+}
+function renderSzSteps(){
+  if(!szDraft)return;
+  const grps=(G&&G.gruppen)||[];
+  $('szSteps').innerHTML=szDraft.schritte.length?szDraft.schritte.map((st,k)=>{
+    const nd=stepNeeds(st.aktion);
+    const g=grps.find(x=>x.mg===st.mg)||grps[0];
+    const ms=g?g.melder:[{nr:1,text:''}];
+    const tlen=[...(st.text||'')].length;
+    return `<div class="stepbox">
+      <div class="row" style="margin-top:0">
+        <input type="text" value="${fmt(st.t)}" onchange="updSzStep(${k},'t',this.value)" title="Zeit (mm:ss oder Sekunden)" style="width:68px;text-align:center">
+        <select onchange="updSzStep(${k},'aktion',this.value)" style="flex:1;min-width:165px">
+          ${SZ_AK.map(([v,lbl])=>`<option value="${v}" ${st.aktion===v?'selected':''}>${lbl}</option>`).join('')}
+        </select>
+        <button class="btn sm r" onclick="szDraft.schritte.splice(${k},1);renderSzSteps()" title="Schritt entfernen">✕</button>
+      </div>
+      ${nd.mg?`<div class="row">
+        <select onchange="updSzStep(${k},'mg',this.value)" style="flex:1;min-width:150px">
+          ${grps.map(x=>`<option value="${x.mg}" ${x.mg===st.mg?'selected':''}>MG ${x.mg} – ${esc(x.text)} (${x.typ})</option>`).join('')}
+        </select>
+        ${nd.m?`<select onchange="updSzStep(${k},'m',this.value)" style="flex:1;min-width:140px">
+          ${st.aktion==='melder_aus'?`<option value="0" ${st.m===0?'selected':''}>Alle Melder der Gruppe</option>`:''}
+          ${ms.map(m=>`<option value="${m.nr}" ${m.nr===st.m?'selected':''}>${st.mg}/${m.nr}${m.text?' – '+esc(m.text):''}</option>`).join('')}
+        </select>`:''}
+      </div>`:''}
+      ${nd.bleibt?`<label class="chk"><input type="checkbox" ${st.bleibt?'checked':''} onchange="updSzStep(${k},'bleibt',this.checked)"> Rauch steht weiter an (löst nach Rückstellung erneut aus)</label>`:''}
+      ${nd.txt?`<div class="row" style="margin-bottom:0">
+        <input type="text" list="sysqDl" value="${esc(st.text)}" oninput="updSzStep(${k},'text',this.value)" placeholder="Störungstext (max. 20 Z.)" style="flex:1">
+        <span id="stCnt${k}" class="tag ${tlen>20?'y':''}">${tlen}/20</span>
+      </div>`:''}
+    </div>`;
+  }).join(''):'<div class="dim" style="margin-bottom:8px">Noch keine Schritte – tippe auf „+ Schritt“.</div>';
+}
+async function saveSzEd(){
+  if(!szDraft)return;
+  const name=$('szName').value.trim();
+  if(!name){toast('Bitte Szenario-Name eingeben','err');return;}
+  if(!szDraft.schritte.length){toast('Bitte mindestens einen Schritt anlegen','err');return;}
+  if((S&&(S.feuer.length||S.szenario.index>=0))&&!confirm('Szenario speichern? Laufende Meldungen werden dabei zurückgesetzt.'))return;
+  const o=await ensureCfg();if(!o)return;
+  o.szenarien=o.szenarien||[];
+  const steps=szDraft.schritte.slice().sort((a,b)=>a.t-b.t).map(st=>{
+    const nd=stepNeeds(st.aktion),x={t:st.t,aktion:st.aktion};
+    if(nd.mg)x.mg=st.mg;
+    if(nd.m&&(st.aktion!=='melder_aus'||st.m>0))x.m=st.m;
+    if(nd.bleibt&&!st.bleibt)x.bleibt=false;
+    if(nd.txt)x.text=(st.text||'').trim();
+    return x;
+  });
+  const entry={name,beschreibung:$('szDesc').value.trim(),schritte:steps};
+  if(szDraft.idx>=0&&szDraft.idx<o.szenarien.length)o.szenarien[szDraft.idx]=entry;
+  else o.szenarien.push(entry);
+  const ok=await saveJsonText(JSON.stringify(o,null,2));
+  if(ok)closeSzEd();
+}
+function copySzEd(){
+  if(!szDraft)return;
+  szDraft.idx=-1;
+  $('szName').value=($('szName').value.trim()||'Szenario')+' (Kopie)';
+  $('szEdTitle').textContent='Kopie als neues Szenario';
+  $('szDelBtn').classList.add('hide');$('szCopyBtn').classList.add('hide');
+  toast('Als Kopie geöffnet – jetzt anpassen und speichern','ok',2400);
+}
+async function delSzEd(){
+  if(!szDraft||szDraft.idx<0)return;
+  if(!confirm(`Szenario „${$('szName').value}“ wirklich löschen?`))return;
+  const o=await ensureCfg();if(!o)return;
+  o.szenarien.splice(szDraft.idx,1);
+  if(await saveJsonText(JSON.stringify(o,null,2)))closeSzEd();
+}
 
 function renderSys(){
   const akt=S.stoerungen.filter(x=>!x.mg).map(x=>x.t1);
@@ -571,37 +854,152 @@ function renderSys(){
     `<div class="row"><span class="sp">${esc(t)}</span><button class="btn sm" data-t="${esc(t)}" onclick="sysT(this,0)">beheben</button></div>`).join('');
 }
 
+function annotateLog(list){
+  let t0=null,resetPending=false;
+  return list.map(l=>{
+    const txt=l.text||'';
+    let rel=null;
+    if(/^(Kaltstart|Szenario gestartet|Neue Konfiguration|Standardkonfiguration)/.test(txt)){
+      t0=null;resetPending=false;
+    }else{
+      if(resetPending){
+        if(/^(FBF-LED|Erkundungszeit gestoppt|Rückstellung:|Hinweis:)/.test(txt)){}
+        else if(/\d+ Melder weiterhin/.test(txt))resetPending=false;
+        else{t0=null;resetPending=false;}
+      }
+      if(t0===null&&/^ERSTMELDUNG /.test(txt)&&typeof l.s==='number')t0=l.s;
+      if(t0!==null&&typeof l.s==='number'){
+        rel='+'+fmt(Math.max(0,l.s-t0));
+        if(/^BMZ rückstellen/.test(txt))resetPending=true;
+      }
+    }
+    return Object.assign({},l,{rel});
+  });
+}
 function logKat(t){
   if(/\(FAT\)|\(FBF|\bFBF (auf|ab)geschlossen/.test(t))return ['fw',/\(FAT\)/.test(t)?'FAT':'FBF'];
-  if(/ERSTMELDUNG|Folgemeldung|ÜE ausgelöst|Löschanlage ausgelöst/.test(t))return ['al','ALARM'];
-  if(/Störung|abgeschaltet|ACHTUNG|Hinweis/.test(t))return ['st','INFO'];
+  if(/ERSTMELDUNG|Folgemeldung|ÜE ausgelöst|Löschanlage ausgelöst|ÜE sofort/.test(t))return ['al','ALARM'];
+  if(/Störung|abgeschaltet|ACHTUNG|Hinweis|Erkundungszeit/.test(t))return ['st','INFO'];
   return ['sy','SYS'];
 }
 function setLogFilter(f){logFilter=f;renderLog();}
 function renderLog(){
   const pills=[['all','Alle'],['al','Alarme'],['fw','Trupp (FAT/FBF)'],['st','Störungen']];
   $('logPills').innerHTML=pills.map(([k,l])=>`<button class="pill ${logFilter===k?'act':''}" onclick="setLogFilter('${k}')">${l}</button>`).join('');
-  const items=LOG.slice().reverse().filter(l=>{
+  const items=annotateLog(LOG).reverse().filter(l=>{
     if(logFilter==='all')return true;
     return logKat(l.text)[0]===logFilter;
   });
   $('log').innerHTML=items.length?items.map(l=>{
-    const [cls, badge]=logKat(l.text);
-    return `<div class="lrow ${cls}"><span class="zt">${l.zeit}</span><span class="lb">${badge}</span><span>${esc(l.text)}</span></div>`;
+    const [cls,badge]=logKat(l.text);
+    return `<div class="lrow ${cls}"><span class="zt">${l.zeit}</span>${l.rel?`<span class="rel">${l.rel}</span>`:''}<span class="lb">${badge}</span><span>${esc(l.text)}</span></div>`;
   }).join(''):'<div class="dim">Keine Einträge für diesen Filter.</div>';
 }
 function dlLog(){
-  const t='FATbox-Protokoll – '+S.objekt+'\n\n'+LOG.slice().reverse().map(l=>l.zeit+'  '+l.text).join('\n');
+  const t='FATbox-Protokoll – '+S.objekt+'\n\n'+annotateLog(LOG).reverse().map(l=>`${l.zeit}${l.rel?' ('+l.rel+')':''}  ${l.text}`).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));
   a.download='fatbox-protokoll.txt';a.click();
 }
 
+// ---- Vorlagen & Profile ----
+function renderProfiles(){
+  if(!PR)return;
+  $('vorlagen').innerHTML=(PR.vorlagen||[]).map(v=>`<button class="vbtn" onclick="loadVorlage('${esc(v.id)}','${esc(v.name)}')"><b>${esc(v.name)}</b><small>${esc(v.kurz)}</small></button>`).join('');
+  const p=PR.profile||[];
+  $('profileList').innerHTML=p.length?p.map(x=>`<div class="mgrow"><b class="sp">${esc(x.name)}</b>
+    <button class="btn sm g" onclick="profAct('load','${esc(x.id)}')">Laden</button>
+    <button class="btn sm r" onclick="profDel('${esc(x.id)}','${esc(x.name)}')" title="Profil löschen">✕</button></div>`).join('')
+    :'Noch keine eigenen Profile gespeichert (max. 6).';
+}
+async function postProfile(params,okReload){
+  const r=await api('/api/profiles',{method:'POST',body:new URLSearchParams(params)});
+  const msg=await r.text();
+  if(r.ok){toast(msg,'ok');await loadProfiles();if(okReload){rev=-1;cfgRev=-1;await cfgLoad();poll();}}
+  else if(r.status!==401)toast(msg,'err',3800);
+}
+function loadVorlage(id,name){
+  if(!confirm(`Vorlage „${name}“ laden? Die aktuelle Konfiguration wird überschrieben.`))return;
+  postProfile({a:'vorlage',id},true);
+}
+function profSave(){
+  const n=$('prName').value.trim();
+  if(!n){toast('Bitte Profilnamen eingeben','err');return;}
+  postProfile({a:'save',name:n},false).then(()=>{$('prName').value='';});
+}
+function profAct(a,id){
+  if(a==='load'&&!confirm('Gespeichertes Profil laden? Die aktuelle Konfiguration wird überschrieben.'))return;
+  postProfile({a,id},a==='load');
+}
+function profDel(id,name){
+  if(!confirm(`Profil „${name}“ wirklich löschen?`))return;
+  postProfile({a:'del',id},false);
+}
+
+// ---- Meldergruppen-Editor ----
+function renderMgList(){
+  if(!G)return;
+  const gs=G.gruppen||[];
+  $('mgCnt').textContent=gs.length;
+  $('mgList').innerHTML=gs.map((g,i)=>`<div class="mgrow">
+    <span class="tag">MG ${g.mg}</span><span class="sp">${esc(g.text)}</span>
+    <span class="tag">${g.typ}</span><span class="dim">${g.melder.length} M.</span>
+    <button class="btn sm" onclick="editMg(${i})" title="Gruppe bearbeiten">✎</button>
+    <button class="btn sm r" onclick="delMg(${i})" title="Gruppe löschen">✕</button>
+  </div>`).join('');
+}
+function updMgCnt(){
+  const t=$('mgText').value.trim(),tl=[...t].length;
+  const b=$('mgTextLen');b.textContent=tl+'/20';b.className='tag'+(tl>20?' y':'');
+  const lines=$('mgMelder').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  const over=lines.findIndex(x=>[...x].length>20);
+  $('mgMelderInfo').textContent=`(${lines.length} Melder`+(over>=0?`, Zeile ${over+1} > 20 Zeichen!`:'')+')';
+  $('mgMelderInfo').style.color=over>=0?'var(--yel)':'';
+}
+async function editMg(i){
+  const o=await ensureCfg();if(!o)return;
+  mgEditIdx=i;
+  if(i>=0&&o.gruppen&&o.gruppen[i]){
+    const g=o.gruppen[i],ms=normMelderList(g);
+    $('mgNr').value=g.mg;$('mgTyp').value=g.typ||'RM';$('mgLk').value=g.lk||0;$('mgText').value=g.text||'';
+    $('mgMelder').value=ms.map(m=>m.text||('Melder '+m.nr)).join('\n');
+  }else{
+    const maxMg=(o.gruppen||[]).reduce((a,x)=>Math.max(a,x.mg||0),0);
+    $('mgNr').value=maxMg+1;$('mgTyp').value='RM';$('mgLk').value=maxMg+1;$('mgText').value='';$('mgMelder').value='';
+  }
+  $('mgEdDet').open=true;$('mgForm').classList.remove('hide');updMgCnt();
+  $('mgForm').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function closeMgForm(){$('mgForm').classList.add('hide');mgEditIdx=-2;}
+async function saveMgForm(){
+  const mg=parseInt($('mgNr').value,10)||0;
+  if(mg<1||mg>9999){toast('MG-Nummer muss zwischen 1 und 9999 liegen','err');return;}
+  const lines=$('mgMelder').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!lines.length||lines.length>64){toast('Bitte 1 bis 64 Melder (1 pro Zeile) eingeben','err');return;}
+  const o=await ensureCfg();if(!o)return;
+  o.gruppen=o.gruppen||[];
+  const dup=o.gruppen.findIndex((x,k)=>k!==mgEditIdx&&x.mg===mg);
+  if(dup>=0){toast(`MG ${mg} ist bereits vergeben`,'err');return;}
+  const entry={mg,text:$('mgText').value.trim()||('Gruppe '+mg),typ:$('mgTyp').value,lk:Math.max(0,parseInt($('mgLk').value,10)||0),melder:lines};
+  if(mgEditIdx>=0&&mgEditIdx<o.gruppen.length)o.gruppen[mgEditIdx]=entry;
+  else{o.gruppen.push(entry);o.gruppen.sort((a,b)=>a.mg-b.mg);}
+  if(await saveJsonText(JSON.stringify(o,null,2)))closeMgForm();
+}
+async function delMg(i){
+  const o=await ensureCfg();if(!o||!o.gruppen[i])return;
+  const g=o.gruppen[i];
+  if(!confirm(`MG ${g.mg} (${g.text}) wirklich löschen?`))return;
+  o.gruppen.splice(i,1);
+  await saveJsonText(JSON.stringify(o,null,2));
+}
+
+// ---- Konfig / Experten-Editor ----
 function fillQuickForm(o){
   $('cfObj').value=o.objekt||'';
   $('cfAdr').value=o.adresse||'';
   const e=o.einstellungen||{},w=o.wlan||{};
   $('cfFat').value=e.fatText==='gruppe'?'gruppe':'melder';
   $('cfVol').value=e.lautstaerke??60;
+  $('cfErk').value=e.erkundungszeit??0;
   $('cfKey').checked=e.fbfSchluessel!==false;
   $('cfZl').checked=e.ausbilderZeile!==false;
   $('cfPin').value=e.webPin||'';
@@ -610,7 +1008,7 @@ function fillQuickForm(o){
 }
 async function cfgLoad(){
   const r=await api('/api/config',{cache:'no-store'});if(!r.ok)return;const t=await r.text();
-  try{const o=JSON.parse(t);$('cfg').value=JSON.stringify(o,null,2);fillQuickForm(o);}
+  try{const o=JSON.parse(t);$('cfg').value=JSON.stringify(o,null,2);fillQuickForm(o);if(S)cfgRev=S.configRev;}
   catch(e){$('cfg').value=t;}
   $('cfgmsg').textContent='';
 }
@@ -618,17 +1016,19 @@ async function saveJsonText(t){
   const r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:t});
   const msg=await r.text();
   $('cfgmsg').textContent=(r.ok?'✔ ':'✘ ')+msg;
-  toast(msg,r.ok?'ok':'err');
-  if(r.ok){$('cfg').value=t;rev=-1;poll();}
+  toast(msg,r.ok?'ok':'err',r.ok?2600:4200);
+  if(r.ok){$('cfg').value=t;rev=-1;cfgRev=-1;poll();return true;}
+  return false;
 }
 async function cfgQuickSave(){
   if(!$('cfg').value)await cfgLoad();
-  let o;try{o=JSON.parse($('cfg').value);}catch(e){toast('JSON im Editor ist fehlerhaft: '+e.message,'err');return;}
+  let o;try{o=JSON.parse($('cfg').value);}catch(e){toast('JSON im Experten-Editor ist fehlerhaft: '+e.message,'err');return;}
   o.objekt=$('cfObj').value.trim()||'Übungsobjekt';
   o.adresse=$('cfAdr').value.trim();
   o.wlan={ssid:$('cfSsid').value.trim(),passwort:$('cfPass').value};
   o.einstellungen=Object.assign({},o.einstellungen,{
     lautstaerke:Math.max(0,Math.min(100,parseInt($('cfVol').value,10)||60)),
+    erkundungszeit:Math.max(0,Math.min(600,parseInt($('cfErk').value,10)||0)),
     fbfSchluessel:$('cfKey').checked,
     fatText:$('cfFat').value,
     ausbilderZeile:$('cfZl').checked,
@@ -636,6 +1036,49 @@ async function cfgQuickSave(){
   });
   if(!confirm('Einstellungen speichern? Die Anlage führt dabei einen Kaltstart aus.'))return;
   await saveJsonText(JSON.stringify(o,null,2));
+}
+function validateCfgObj(o){
+  if(!Array.isArray(o.gruppen)||!o.gruppen.length)return 'Keine Meldergruppen definiert';
+  if(o.gruppen.length>99)return 'Maximal 99 Meldergruppen';
+  const mgs=new Map();
+  let warn=[];
+  for(const g of o.gruppen){
+    if(!g.mg||g.mg<1||g.mg>9999)return 'Ungültige MG-Nummer: '+g.mg;
+    if(mgs.has(g.mg))return `MG ${g.mg} doppelt`;
+    if(![...['RM','WM','FM','HFM','LA','SO','ORM','ANS','TDM','DKM','HM','SPR','SPRINKLER','SONST']].includes(String(g.typ||'RM').toUpperCase()))
+      return `MG ${g.mg}: unbekannter Typ '${g.typ}'`;
+    if([...(g.text||'')].length>20)warn.push(`MG ${g.mg}`);
+    const ms=normMelderList(g);
+    ms.forEach(m=>{if([...(m.text||'')].length>20)warn.push(`MG ${g.mg}/${m.nr}`);});
+    mgs.set(g.mg,new Set(ms.map(m=>m.nr)));
+  }
+  const akSet=new Set(SZ_AK.map(x=>x[0]));
+  for(const sz of (o.szenarien||[])){
+    for(let i=0;i<(sz.schritte||[]).length;i++){
+      const st=sz.schritte[i],wo=`Szenario „${sz.name||'?'}“, Schritt ${i+1}: `;
+      if(!akSet.has(st.aktion))return wo+`unbekannte Aktion '${st.aktion}'`;
+      const nd=stepNeeds(st.aktion);
+      if(nd.mg&&!mgs.has(st.mg))return wo+`MG ${st.mg} existiert nicht`;
+      if(nd.m&&!(st.aktion==='melder_aus'&&!st.m)){
+        const mNr=st.m||1;
+        if(!mgs.get(st.mg).has(mNr))return wo+`Melder ${st.mg}/${mNr} existiert nicht`;
+      }
+      if(nd.txt&&!(st.text||'').trim())return wo+'Störungstext fehlt';
+    }
+  }
+  return warn.length?('WARN:'+warn.slice(0,3).join(', ')):'';
+}
+function cfgCheckFormat(){
+  const t=$('cfg').value;
+  let o;try{o=JSON.parse(t);}catch(e){$('cfgmsg').textContent='✘ JSON-Fehler: '+e.message;toast('JSON-Fehler: '+e.message,'err');return;}
+  const res=validateCfgObj(o);
+  if(res&&!res.startsWith('WARN:')){$('cfgmsg').textContent='✘ '+res;toast(res,'err',4000);return;}
+  $('cfg').value=JSON.stringify(o,null,2);
+  fillQuickForm(o);
+  const wTxt=res.startsWith('WARN:')?` (Text >20 Z.: ${res.slice(5)})`:'';
+  const msg=`✔ Gültig (${o.gruppen.length} MG, ${(o.szenarien||[]).length} Szenarien)${wTxt}`;
+  $('cfgmsg').textContent=msg;
+  toast(msg,'ok',3200);
 }
 async function cfgSave(){
   const t=$('cfg').value;
@@ -656,17 +1099,12 @@ function cfgImport(inp){
   const f=inp.files&&inp.files[0];if(!f)return;
   const rd=new FileReader();
   rd.onload=()=>{
-    try{const o=JSON.parse(rd.result);$('cfg').value=JSON.stringify(o,null,2);fillQuickForm(o);
-      toast('Datei geladen – zum Aktivieren auf „JSON speichern“ tippen','ok',3800);}
+    try{const o=JSON.parse(rd.result);$('cfg').value=JSON.stringify(o,null,2);fillQuickForm(o);$('cfgExpDet').open=true;
+      toast('Datei geladen – zum Aktivieren im Experten-Editor speichern','ok',3800);}
     catch(e){toast('Ungültige JSON-Datei: '+e.message,'err',4000);}
     inp.value='';
   };
   rd.readAsText(f);
-}
-async function cfgDef(){
-  if(!confirm('Standardkonfiguration (Schule am Lindenhof) wiederherstellen?'))return;
-  const r=await api('/api/config/default',{method:'POST'});
-  if(r.ok){toast('Standardkonfiguration geladen','ok');await cfgLoad();rev=-1;poll();}
 }
 function neustart(){if(confirm('FATbox (FAT/Zentrale) neu starten?')){api('/api/restart',{method:'POST'});toast('FATbox startet neu …');}}
 
@@ -674,7 +1112,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   tab=b.dataset.t;
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('act',x===b));
   document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hide',s.id!=='t-'+tab));
-  if(tab==='cfg'&&!$('cfg').value)cfgLoad();
+  if(tab==='cfg'){if(!$('cfg').value||(S&&cfgRev!==S.configRev))cfgLoad();if(!PR)loadProfiles();}
   if(tab==='log'&&S)renderLog();
 });
 

@@ -20,12 +20,18 @@ const PAGE = src.split('R"html(')[1].split(')html"')[0];
 const STATE = fs.readFileSync(path.join(SIM, 'state.json'));
 const CONFIG = fs.readFileSync(path.join(SIM, 'config.json'));
 const STAMM = fs.readFileSync(path.join(SIM, 'stamm.json'));
+const PROFILES = fs.existsSync(path.join(SIM, 'profiles.json'))
+  ? fs.readFileSync(path.join(SIM, 'profiles.json'))
+  : '{"vorlagen":[],"profile":[]}';
 
 const server = http.createServer((req, res) => {
   req.resume();
   let body = PAGE, type = 'text/html; charset=utf-8';
   if (req.url.startsWith('/api/stamm')) {
     body = STAMM;
+    type = 'application/json';
+  } else if (req.url.startsWith('/api/profiles')) {
+    body = PROFILES;
     type = 'application/json';
   } else if (req.url.startsWith('/api/state') || req.url.startsWith('/api/cmd')) {
     body = STATE;
@@ -67,11 +73,28 @@ server.listen(0, '127.0.0.1', async () => {
   await page.waitForTimeout(150);
   await page.screenshot({ path: path.join(OUT, 'web_2_szenarien.png') });
 
-  for (const [tab, name] of [['log', 'web_4_protokoll'], ['cfg', 'web_5_konfig']]) {
-    await page.click(`nav button[data-t=${tab}]`);
-    await page.waitForTimeout(200);
-    await page.screenshot({ path: path.join(OUT, `${name}.png`) });
-  }
+  // Szenarien-Editor kurz durchklicken (auf Fehlerfreiheit prüfen)
+  await page.click('#szen .card button[title="Szenario bearbeiten"]');
+  await page.click('#szEd button:has-text("+ Schritt")');
+  await page.selectOption('#szSteps .stepbox:last-child select', 'systemstoerung');
+  await page.click('#szEd button:has-text("Abbrechen")');
+
+  await page.click('nav button[data-t=log]');
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(OUT, 'web_4_protokoll.png') });
+
+  await page.click('nav button[data-t=cfg]');
+  await page.waitForSelector('#vorlagen .vbtn');
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(OUT, 'web_5_konfig.png') });
+
+  // Gruppen-Editor & Experten-Prüfung durchklicken
+  await page.click('#mgEdDet summary');
+  await page.click('#mgEdDet button:has-text("+ Neue Meldergruppe")');
+  await page.click('#mgForm button:has-text("Abbrechen")');
+  await page.click('#cfgExpDet summary');
+  await page.click('#cfgExpDet button:has-text("Formatieren")');
+
   await browser.close();
   server.close();
   console.log('Web-Vorschau gespeichert in', OUT, '| JS-Fehler:', errors.length ? errors : 'keine');

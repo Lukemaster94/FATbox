@@ -1,5 +1,6 @@
 // FATbox – simulierte Brandmelderzentrale (BMZ)
 #include "bmz.h"
+#include "vorlagen.h"
 
 #include <LittleFS.h>
 #if __has_include(<esp_partition.h>)
@@ -284,6 +285,11 @@ bool Bmz::applyConfig(const String& json, String& fehler) {
     fehler = "einstellungen.fatText: 'melder' oder 'gruppe'";
     return false;
   }
+  int erk = doc["einstellungen"]["erkundungszeit"] | 0;
+  if (erk < 0 || erk > 600) {
+    fehler = "einstellungen.erkundungszeit: 0 bis 600 s";
+    return false;
+  }
 
   JsonArray ga = doc["gruppen"].as<JsonArray>();
   if (ga.isNull() || ga.size() == 0) {
@@ -419,6 +425,7 @@ bool Bmz::applyConfig(const String& json, String& fehler) {
   fatMelderText = fatText == "melder";
   ausbilderZeile = doc["einstellungen"]["ausbilderZeile"] | true;
   webPin = doc["einstellungen"]["webPin"] | "";
+  erkundungszeit = (uint16_t)erk;
   configRev++;
   gruppen = neueGruppen;
   szenarien = neueSzenarien;
@@ -445,6 +452,174 @@ void Bmz::restoreDefaultConfig() {
   String fehler;
   applyConfig(defaultConfig(), fehler);
   log("Standardkonfiguration wiederhergestellt");
+}
+
+static const char* PROFILES_PATH = "/profiles.json";
+static constexpr size_t MAX_PROFILE = 6;
+
+static bool validProfilId(const String& id) {
+  return id.length() == 2 && id[0] == 'p' && id[1] >= '0' && id[1] <= ('0' + (char)MAX_PROFILE - 1);
+}
+
+static void leseProfilListe(JsonDocument& doc) {
+  fs::File f = LittleFS.open(PROFILES_PATH, "r");
+  if (f) {
+    String s = f.readString();
+    f.close();
+    if (deserializeJson(doc, s.c_str(), s.length()) == DeserializationError::Ok &&
+        doc.is<JsonArray>())
+      return;
+  }
+  doc.to<JsonArray>();
+}
+
+static bool schreibeProfilListe(const JsonDocument& doc) {
+  String out;
+  serializeJson(doc, out);
+  fs::File f = LittleFS.open(PROFILES_PATH, "w");
+  if (!f) return false;
+  size_t w = f.print(out);
+  f.close();
+  return w == out.length();
+}
+
+bool Bmz::ladeVorlage(const String& id, String& fehler) {
+  for (const auto& v : Vorlagen::LISTE) {
+    if (id != v.id) continue;
+    if (!v.json) {
+      restoreDefaultConfig();
+      return true;
+    }
+    return saveConfig(String(v.json), fehler);
+  }
+  fehler = "Vorlage nicht gefunden";
+  return false;
+}
+
+bool Bmz::saveProfile(const String& rawName, String& fehler) {
+  String name = rawName;
+  name.trim();
+  if (name.length() < 1 || name.length() > 40) {
+    fehler = "Profilname: 1 bis 40 Zeichen";
+    return false;
+  }
+  if (configText.length() > 24000) {
+    fehler = "Konfiguration zu groß für Profil-Speicher (max. 24 KB)";
+    return false;
+  }
+  JsonDocument doc;
+  leseProfilListe(doc);
+  JsonArray arr = doc.as<JsonArray>();
+
+  String id;
+  bool neu = true;
+  bool belegt[MAX_PROFILE] = {};
+  for (JsonObject o : arr) {
+    String oid = o["id"] | "";
+    if (validProfilId(oid)) belegt[oid[1] - '0'] = true;
+    if (String(o["name"] | "") == name && validProfilId(oid)) {
+      id = oid;
+      neu = false;
+    }
+  }
+  if (neu) {
+    for (size_t i = 0; i < MAX_PROFILE; i++) {
+      if (!belegt[i]) {
+        id = String("p") + String((unsigned)i);
+        break;
+      }
+    }
+    if (!id.length()) {
+      fehler = "Maximal 6 Profile speicherbar (bitte erst eins löschen)";
+      return false;
+    }
+  }
+
+  String path = "/" + id + ".json";
+  fs::File f = LittleFS.open(path.c_str(), "w");
+  if (!f) {
+    fehler = "Profil konnte nicht geschrieben werden";
+    return false;
+  }
+  size_t w = f.print(configText);
+  f.close();
+  if (w != configText.length()) {
+    LittleFS.remove(path.c_str());
+    fehler = "Speicher voll (Profil zu groß)";
+    return false;
+  }
+
+  if (neu) {
+    JsonObject o = arr.add<JsonObject>();
+    o["id"] = id;
+    o["name"] = name;
+  }
+  if (!schreibeProfilListe(doc)) {
+    fehler = "Profil-Verzeichnis konnte nicht gespeichert werden";
+    return false;
+  }
+  log("Profil gespeichert: " + name);
+  return true;
+}
+
+bool Bmz::loadProfile(const String& id, String& fehler) {
+  if (!validProfilId(id)) {
+    fehler = "ungültige Profil-ID";
+    return false;
+  }
+  String path = "/" + id + ".json";
+  fs::File f = LittleFS.open(path.c_str(), "r");
+  if (!f) {
+    fehler = "Profil nicht gefunden";
+    return false;
+  }
+  String json = f.readString();
+  f.close();
+  if (!json.length()) {
+    fehler = "Profil ist leer";
+    return false;
+  }
+  return saveConfig(json, fehler);
+}
+
+bool Bmz::deleteProfile(const String& id, String& fehler) {
+  if (!validProfilId(id)) {
+    fehler = "ungültige Profil-ID";
+    return false;
+  }
+  String path = "/" + id + ".json";
+  LittleFS.remove(path.c_str());
+  JsonDocument doc;
+  leseProfilListe(doc);
+  JsonArray arr = doc.as<JsonArray>();
+  for (size_t i = 0; i < arr.size();) {
+    if (String(arr[i]["id"] | "") == id) arr.remove(i);
+    else i++;
+  }
+  if (arr.size() == 0) LittleFS.remove(PROFILES_PATH);
+  else if (!schreibeProfilListe(doc)) {
+    fehler = "Profil-Verzeichnis konnte nicht aktualisiert werden";
+    return false;
+  }
+  return true;
+}
+
+void Bmz::profilesJson(JsonDocument& doc) const {
+  JsonArray va = doc["vorlagen"].to<JsonArray>();
+  for (const auto& v : Vorlagen::LISTE) {
+    JsonObject o = va.add<JsonObject>();
+    o["id"] = v.id;
+    o["name"] = v.name;
+    o["kurz"] = v.kurz;
+  }
+  JsonDocument pdoc;
+  leseProfilListe(pdoc);
+  JsonArray pa = doc["profile"].to<JsonArray>();
+  for (JsonObject src : pdoc.as<JsonArray>()) {
+    JsonObject o = pa.add<JsonObject>();
+    o["id"] = src["id"] | "";
+    o["name"] = src["name"] | "";
+  }
 }
 
 // ===========================================================================
@@ -496,6 +671,45 @@ uint16_t Bmz::ledBits() const {
 
 bool Bmz::rueckstellLedAktiv() const {
   return rueckstellLedBis && (int32_t)(rueckstellLedBis - millis()) > 0;
+}
+
+uint16_t Bmz::erkundungsRestSek() const {
+  if (!ueVerzoegertBis || ueAusgeloest || ueAb || feuer.empty()) return 0;
+  int32_t rest = (int32_t)(ueVerzoegertBis - millis());
+  if (rest <= 0) return 0;
+  return (uint16_t)((rest + 999) / 1000);
+}
+
+void Bmz::setErkundungszeit(uint16_t sek, const char* quelle) {
+  sek = min<uint16_t>(sek, 600);
+  if (sek == erkundungszeit && !(sek == 0 && ueVerzoegertBis)) return;
+  erkundungszeit = sek;
+  String q = quelle ? String(" (") + quelle + ")" : String();
+  if (sek == 0) {
+    if (ueVerzoegertBis && !feuer.empty() && !ueAb && !ueAusgeloest) {
+      ueVerzoegertBis = 0;
+      ueAusgeloest = true;
+      log("Nachtbetrieb aktiviert - ÜE sofort ausgelöst" + q);
+    } else {
+      ueVerzoegertBis = 0;
+      log("Nachtbetrieb aktiviert (ÜE sofort)" + q);
+    }
+  } else {
+    if (ueVerzoegertBis && !feuer.empty() && !ueAb && !ueAusgeloest) {
+      ueVerzoegertBis = millis() + (uint32_t)sek * 1000UL;
+      if (!ueVerzoegertBis) ueVerzoegertBis = 1;
+    }
+    log("Tagbetrieb: Erkundungszeit " + String(sek) + " s" + q);
+  }
+  changed();
+}
+
+void Bmz::ueSofortAusloesen(const char* quelle) {
+  ueVerzoegertBis = 0;
+  if (feuer.empty() || ueAb || ueAusgeloest) return;
+  ueAusgeloest = true;
+  log(String("ÜE sofort ausgelöst (") + (quelle ? quelle : "Ausbilder") + ")");
+  changed();
 }
 
 Meldung Bmz::neueMeldung(Art a, const Gruppe* g, uint8_t m) {
@@ -565,8 +779,23 @@ void Bmz::alarm(uint16_t mg, uint8_t m, bool bleibt, const char* quelle) {
     log("Löschanlage ausgelöst");
   }
   if (!ueAb) {
-    if (!ueAusgeloest) log("ÜE ausgelöst - Alarmierung der Feuerwehr");
-    ueAusgeloest = true;
+    // Im Tagbetrieb verzögern einzelne automatische Melder die ÜE um die Erkundungszeit;
+    // Handfeuermelder, Löschanlagen und Folgemeldungen lösen die ÜE immer sofort aus.
+    bool sofort = erkundungszeit == 0 || g->typ == MelderTyp::HFM || g->typ == MelderTyp::LA ||
+                  feuer.size() >= 2;
+    if (sofort) {
+      bool uebersteuert = ueVerzoegertBis != 0;
+      ueVerzoegertBis = 0;
+      if (!ueAusgeloest) {
+        log(uebersteuert ? "Erkundungszeit durch HFM/Folgemeldung beendet - ÜE ausgelöst"
+                         : "ÜE ausgelöst - Alarmierung der Feuerwehr");
+      }
+      ueAusgeloest = true;
+    } else if (!ueAusgeloest && !ueVerzoegertBis) {
+      ueVerzoegertBis = millis() + (uint32_t)erkundungszeit * 1000UL;
+      if (!ueVerzoegertBis) ueVerzoegertBis = 1;
+      log("Tagbetrieb: Erkundungszeit läuft (" + String(erkundungszeit) + " s bis ÜE)");
+    }
   } else if (erst) {
     log("ACHTUNG: ÜE ab - keine Weiterleitung an die Leitstelle!");
   }
@@ -597,6 +826,7 @@ void Bmz::setAbgeschaltet(uint16_t mg, bool an, const char* quelle) {
     for (size_t i = 0; i < wieder.size();)
       if (wieder[i].mg == mg) wieder.erase(wieder.begin() + i);
       else i++;
+    if (feuer.empty()) ueVerzoegertBis = 0;
     // Löschanlage nur weiter anzeigen, solange noch eine LA-Meldung ansteht
     bool laNoch = false;
     for (auto& f : feuer) {
@@ -647,12 +877,14 @@ void Bmz::setSystemStoerung(const String& text, bool an, const char* quelle) {
 }
 
 void Bmz::rueckstellen(const char* quelle) {
-  bool amFbf = strcmp(quelle, "FBF") == 0;
+  bool amFbf = strncmp(quelle, "FBF", 3) == 0;
   log(String("BMZ rückstellen (") + quelle + ")");
   size_t n = feuer.size();
   uint32_t now = millis();
   for (auto& a : aktiv)
     if (a.bleibt) wieder.push_back({a.mg, a.m, now + 8000 + (uint32_t)wieder.size() * 1500});
+  bool erkundungLief = ueVerzoegertBis != 0 && !ueAusgeloest;
+  ueVerzoegertBis = 0;
   aktiv.clear();
   feuer.clear();
   ueAusgeloest = false;
@@ -665,6 +897,7 @@ void Bmz::rueckstellen(const char* quelle) {
   if (amFbf) rueckstellLedBis = 0;
   else if (n) rueckstellLedBis = now + 15UL * 60UL * 1000UL;
   if (!amFbf && n) log("FBF-LED 'BMZ rückstellen' leuchtet 15 min nach (Rückstellung an der BMZ)");
+  if (erkundungLief) log("Erkundungszeit gestoppt - keine Alarmierung der Feuerwehr");
   if (n == 0) log("Rückstellung: keine Brandmeldungen anstehend");
   // Die Schalter am FBF rasten ein und werden durch die Rückstellung NICHT zurückgesetzt
   if (akustikAb) log("Hinweis: 'Akustische Signale ab' ist noch eingeschaltet");
@@ -681,6 +914,7 @@ void Bmz::fbfBefehl(Proto::Cmd cmd, const char* quelle) {
   switch (cmd) {
     case CMD_UE_AB:
       ueAb = !ueAb;
+      if (ueAb) ueVerzoegertBis = 0;
       log(String("ÜE ab: ") + (ueAb ? "EIN" : "AUS") + q);
       break;
     case CMD_UE_PRUEFEN:
@@ -752,6 +986,7 @@ void Bmz::kaltstart() {
   ueAb = ueAusgeloest = akustikAb = bfsAb = loeschanlage = summerAb = false;
   lampentestBis = 0;
   uePruefBis = 0;
+  ueVerzoegertBis = 0;
   hupeFolge = false;
   rueckstellLedBis = 0;
   aktSzenario = -1;
@@ -838,6 +1073,7 @@ void Bmz::fuehreAus(const Schritt& s) {
     bool& x = s.aktion == "ue_ab" ? ueAb : (s.aktion == "akustik_ab" ? akustikAb : bfsAb);
     if (!x) {
       x = true;
+      if (s.aktion == "ue_ab") ueVerzoegertBis = 0;
       log(String(s.aktion == "ue_ab" ? "ÜE ab" : (s.aktion == "akustik_ab" ? "Akustische Signale ab"
                                                                            : "Brandfallsteuerungen ab")) +
           ": EIN (Betreiber an der BMZ)");
@@ -876,6 +1112,14 @@ void Bmz::update() {
     if (feuer.empty()) ueAusgeloest = false;  // Prüfimpuls vorbei (bei Brand bleibt die ÜE ausgelöst)
     log("ÜE-Prüfimpuls beendet");
     changed();
+  }
+  if (ueVerzoegertBis && (int32_t)(ueVerzoegertBis - now) <= 0) {
+    ueVerzoegertBis = 0;
+    if (!feuer.empty() && !ueAb && !ueAusgeloest) {
+      ueAusgeloest = true;
+      log("Erkundungszeit abgelaufen - ÜE ausgelöst, Alarmierung der Feuerwehr");
+      changed();
+    }
   }
 
   // verzögerte Wiederauslösung nach Rückstellung (Melder sieht noch Rauch)
@@ -979,6 +1223,8 @@ void Bmz::stateJson(JsonDocument& doc, uint32_t logAb) const {
   doc["schluessel"] = schluesselNoetig;
   doc["ausbilderZeile"] = ausbilderZeile;
   doc["pinNoetig"] = webPin.length() > 0;
+  doc["erkundungszeit"] = erkundungszeit;
+  doc["erkundungsRest"] = erkundungsRestSek();
 
   JsonArray f = doc["feuer"].to<JsonArray>();
   for (auto& m : feuer) meldungJson(f, m);
@@ -1022,6 +1268,7 @@ void Bmz::stateJson(JsonDocument& doc, uint32_t logAb) const {
     if (erster + i <= logAb) continue;
     JsonObject o = la.add<JsonObject>();
     o["zeit"] = zeitText(logBuf[i].ms);
+    o["s"] = logBuf[i].ms / 1000;
     o["text"] = logBuf[i].text;
   }
 }

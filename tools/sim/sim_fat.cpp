@@ -4,6 +4,7 @@
 
 #include "TFT_eSPI.h"
 #include "bmz.h"
+#include "vorlagen.h"
 #include "XPT2046_Touchscreen.h"
 #include "esp_now.h"
 
@@ -100,6 +101,15 @@ static void zustandAlsJson(const char* name) {
   f = fopen((outDir + "/config.json").c_str(), "w");
   if (f) {
     fputs(Bmz::defaultConfig(), f);
+    fclose(f);
+  }
+  JsonDocument pr;
+  bmz.profilesJson(pr);
+  std::string pj;
+  serializeJson(pr, pj);
+  f = fopen((outDir + "/profiles.json").c_str(), "w");
+  if (f) {
+    fputs(pj.c_str(), f);
     fclose(f);
   }
 }
@@ -338,6 +348,7 @@ int main(int argc, char** argv) {
     bmz.stammJson(st);
     check(d["gruppen"].isNull() && !st["gruppen"].isNull(), "Live-Zustand ohne Stammdaten, Stammdaten separat");
     check(!st["szenarien"][0]["liste"].isNull(), "Stammdaten enthalten Szenario-Timeline");
+    check(!d["log"][0]["s"].isNull(), "Protokoll enthält Sekunden-Zeitstempel");
     JsonDocument d2;
     bmz.stateJson(d2, bmz.logZaehler());
     check(d2["log"].as<JsonArray>().size() == 0, "Protokoll nur als Ergänzung");
@@ -345,6 +356,97 @@ int main(int argc, char** argv) {
     serializeJson(d2, a1);
     check(a1.size() < 3000, "Live-Zustand im Normalfall unter 3 KB");
     printf("     (Sekundentelegramm ohne neue Protokollzeilen: %u Byte)\n", (unsigned)a1.size());
+  }
+  {
+    printf("== FBF per Web & Tagbetrieb (Erkundungszeit)\n");
+    bmz.kaltstart();
+    bmz.alarm(4, 1, false, "Sim");
+    bmz.rueckstellen("FBF per Web");
+    check(!(bmz.ledBits() & Proto::LED_RUECKSTELLEN), "Rückstellung 'FBF per Web': LED sofort aus");
+
+    bmz.setErkundungszeit(30, "Sim");
+    bmz.alarm(4, 1, false, "Sim");
+    check(!bmz.ueAusgeloest && bmz.erkundungsRestSek() > 0, "Tagbetrieb: automatischer Melder verzögert ÜE");
+    lauf(31000);
+    check(bmz.ueAusgeloest && bmz.erkundungsRestSek() == 0, "Tagbetrieb: ÜE löst nach Erkundungszeit aus");
+
+    bmz.kaltstart();
+    bmz.alarm(4, 1, false, "Sim");
+    check(!bmz.ueAusgeloest && bmz.erkundungsRestSek() > 0, "Tagbetrieb: Erkundung gestartet");
+    lauf(5000);
+    bmz.rueckstellen("FBF");
+    lauf(35000);
+    check(!bmz.ueAusgeloest, "Tagbetrieb: Rückstellung stoppt Erkundungszeit ohne ÜE-Auslösung");
+
+    bmz.kaltstart();
+    bmz.alarm(10, 1, false, "Sim");  // MG 10 = HFM
+    check(bmz.ueAusgeloest && bmz.erkundungsRestSek() == 0, "Tagbetrieb: Handfeuermelder löst ÜE sofort aus");
+
+    bmz.kaltstart();
+    bmz.alarm(4, 1, false, "Sim");
+    bmz.alarm(5, 1, false, "Sim");
+    check(bmz.ueAusgeloest && bmz.erkundungsRestSek() == 0, "Tagbetrieb: Folgemeldung übersteuert Erkundungszeit");
+    bmz.setErkundungszeit(0, "Sim");
+    bmz.kaltstart();
+  }
+  {
+    printf("== Vorlagen, Beispielobjekte & Profile\n");
+    auto utf8Len = [](const String& s) {
+      size_t n = 0;
+      const uint8_t* p = (const uint8_t*)s.c_str();
+      for (size_t i = 0; i < s.length(); i++)
+        if ((p[i] & 0xC0) != 0x80) n++;
+      return n;
+    };
+    String err;
+    for (const auto& v : Vorlagen::LISTE) {
+      check(bmz.ladeVorlage(v.id, err), (std::string("Vorlage ladbar: ") + v.id).c_str());
+      bool lenOk = true;
+      for (const auto& g : bmz.gruppen) {
+        if (utf8Len(g.text) > 20) lenOk = false;
+        for (const auto& m : g.melder)
+          if (utf8Len(m.text) > 20) lenOk = false;
+      }
+      check(lenOk, (std::string("Alle Texte <= 20 Zeichen in Vorlage: ") + v.id).c_str());
+      if (strcmp(v.id, "schule") != 0) {
+        for (size_t si = 0; si < bmz.szenarien.size(); si++) {
+          bmz.startSzenario(si);
+          lauf(400UL * 1000UL);
+          bool ok = bmz.szenarioIndex() == -1;
+          for (const auto& l : bmz.protokoll())
+            if (strstr(l.text.c_str(), "unbekannt")) ok = false;
+          std::string lbl = std::string(v.id) + " / " + bmz.szenarien[si].name.c_str();
+          check(ok, lbl.c_str());
+        }
+      }
+    }
+    const char* files[] = {"examples/pflegeheim_st_elisabeth.json",
+                           "examples/logistik_rhein_neckar.json",
+                           "examples/parkhotel_kurpfalz.json"};
+    for (const char* path : files) {
+      FILE* fp = fopen(path, "r");
+      check(fp != nullptr, (std::string("Beispieldatei vorhanden: ") + path).c_str());
+      if (fp) {
+        std::string txt;
+        char buf[1024];
+        size_t nr;
+        while ((nr = fread(buf, 1, sizeof buf, fp)) > 0) txt.append(buf, nr);
+        fclose(fp);
+        check(bmz.applyConfig(String(txt), err), (std::string("Beispieldatei gültig: ") + path).c_str());
+      }
+    }
+    check(bmz.ladeVorlage("pflegeheim", err), "Pflegeheim für Profil-Test laden");
+    check(bmz.saveProfile("Test Pflegeheim", err), "Profil im LittleFS gespeichert");
+    bmz.restoreDefaultConfig();
+    check(strstr(bmz.objekt.c_str(), "Lindenhof") != nullptr, "Zurück auf Standardobjekt");
+    JsonDocument pr;
+    bmz.profilesJson(pr);
+    check(pr["profile"].as<JsonArray>().size() == 1 && pr["vorlagen"].as<JsonArray>().size() == 4,
+          "profilesJson liefert 4 Vorlagen und 1 Profil");
+    check(bmz.loadProfile("p0", err) && strstr(bmz.objekt.c_str(), "Elisabeth") != nullptr,
+          "Gespeichertes Profil wiederhergestellt");
+    check(bmz.deleteProfile("p0", err), "Profil gelöscht");
+    bmz.restoreDefaultConfig();
   }
   printf("== Störungen\n");
   bmz.setSystemStoerung("Netzausfall – Notstrombetrieb", true, "Sim");

@@ -87,6 +87,8 @@ static void befehl() {
   else if (c == "szenstop") bmz.stopSzenario();
   else if (c == "szenpause") bmz.pauseSzenario(argAn("an"));
   else if (c == "szennext") bmz.naechsterSzenarioSchritt();
+  else if (c == "erk") bmz.setErkundungszeit((uint16_t)constrain(server.arg("s").toInt(), 0, 600), QUELLE);
+  else if (c == "uesofort") bmz.ueSofortAusloesen(QUELLE);
   else if (c == "summerstumm") { bmz.summerStumm = argAn("an"); bmz.revision++; }
   else if (c == "hupenstumm") { bmz.hupenStumm = argAn("an"); bmz.revision++; }
   else if (c == "vol") { bmz.lautstaerke = constrain(server.arg("v").toInt(), 0, 100); bmz.revision++; }
@@ -125,6 +127,39 @@ static void konfigStandard() {
   server.send(200, "text/plain", "Standard wiederhergestellt");
 }
 
+static void profileLesen() {
+  JsonDocument doc;
+  bmz.profilesJson(doc);
+  String out;
+  serializeJson(doc, out);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", out);
+}
+
+static void profileAktion() {
+  if (!pinOk()) return;
+  String a = server.arg("a");
+  String fehler;
+  bool ok = false;
+  const char* msg = "OK";
+  if (a == "vorlage") {
+    ok = bmz.ladeVorlage(server.arg("id"), fehler);
+    msg = "Vorlage geladen";
+  } else if (a == "save") {
+    ok = bmz.saveProfile(server.arg("name"), fehler);
+    msg = "Profil auf FATbox gespeichert";
+  } else if (a == "load") {
+    ok = bmz.loadProfile(server.arg("id"), fehler);
+    msg = "Profil geladen";
+  } else if (a == "del") {
+    ok = bmz.deleteProfile(server.arg("id"), fehler);
+    msg = "Profil gelöscht";
+  } else {
+    fehler = "unbekannte Aktion";
+  }
+  server.send(ok ? 200 : 400, "text/plain", ok ? String(msg) : fehler);
+}
+
 static void neustart() {
   if (!pinOk()) return;
   server.send(200, "text/plain", "Neustart");
@@ -151,6 +186,7 @@ void webBegin(const String& ssid, const String& pass) {
   if (MDNS.begin("fatbox")) MDNS.addService("http", "tcp", 80);
 
   server.on("/", HTTP_GET, startseite);
+  server.on("/favicon.ico", HTTP_GET, []() { server.send(204, "text/plain", ""); });
   static const char* HEADER[] = {"X-Pin"};
   server.collectHeaders(HEADER, 1);
   server.on("/api/state", HTTP_GET, sendeZustand);
@@ -159,6 +195,8 @@ void webBegin(const String& ssid, const String& pass) {
   server.on("/api/config", HTTP_GET, konfigLesen);
   server.on("/api/config", HTTP_POST, konfigSchreiben);
   server.on("/api/config/default", HTTP_POST, konfigStandard);
+  server.on("/api/profiles", HTTP_GET, profileLesen);
+  server.on("/api/profiles", HTTP_POST, profileAktion);
   server.on("/api/restart", HTTP_POST, neustart);
   server.onNotFound(nichtGefunden);
   server.begin();

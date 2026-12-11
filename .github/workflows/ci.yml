@@ -23,11 +23,13 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           tools/sim/build.sh /tmp/img
+
   firmware:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        env: [fat, fbf, fat_st7789, fbf_st7789]
+    permissions:
+      contents: read
+    outputs:
+      pages: ${{ steps.pages_check.outputs.enabled }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -36,5 +38,53 @@ jobs:
           key: pio-${{ hashFiles('platformio.ini') }}
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install platformio
-      - run: pio run -e ${{ matrix.env }}
+      - name: Alle 8 Firmware-Varianten bauen
+        run: |
+          pip install platformio
+          pio run -e fat -e fat_rot -e fbf -e fbf_norm -e fat_st7789 -e fat_st7789_rot -e fbf_st7789 -e fbf_st7789_norm
+      - name: Web-Flasher-Paket erzeugen
+        run: python3 tools/flasher/build_flasher.py dist/flasher
+      - name: Prüfen ob GitHub Pages aktiviert ist
+        id: pages_check
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer ${{ github.token }}" "https://api.github.com/repos/${{ github.repository }}/pages")
+          if [ "$code" = "200" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "GitHub Pages HTTP $code (nicht aktiviert oder privates Repo ohne Pro)"
+          fi
+      - name: Web-Flasher als Workflow-Artefakt hochladen
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fatbox-webflasher
+          path: dist/flasher
+      - name: GitHub Pages Artefakt vorbereiten
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pages_check.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/flasher
+
+  pages:
+    needs: firmware
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Hinweis wenn Pages nicht aktiv
+        if: needs.firmware.outputs.pages != 'true'
+        run: |
+          echo "GitHub Pages ist für dieses Repository nicht aktiv (Settings -> Pages -> Source: GitHub Actions; bei privaten Repos GitHub Pro nötig)."
+          echo "Der komplette Web-Flasher liegt weiterhin als CI-Artefakt 'fatbox-webflasher' bereit."
+      - name: Auf GitHub Pages veröffentlichen
+        id: deployment
+        if: needs.firmware.outputs.pages == 'true'
+        uses: actions/deploy-pages@v4

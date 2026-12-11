@@ -81,6 +81,13 @@ class String {
   void toUpperCase() {
     for (auto& c : s) c = toupper((unsigned char)c);
   }
+  void trim() {
+    size_t a = 0;
+    while (a < s.size() && (unsigned char)s[a] <= ' ') a++;
+    size_t b = s.size();
+    while (b > a && (unsigned char)s[b - 1] <= ' ') b--;
+    s = s.substr(a, b - a);
+  }
   long toInt() const { return atol(s.c_str()); }
   bool operator==(const String& o) const { return s == o.s; }
   bool operator==(const char* o) const { return s == o; }
@@ -89,6 +96,8 @@ class String {
   String& operator+=(const String& o) { s += o.s; return *this; }
   String& operator+=(const char* o) { s += o; return *this; }
   String& operator+=(char c) { s += c; return *this; }
+  size_t write(uint8_t c) { s.push_back((char)c); return 1; }
+  size_t write(const uint8_t* p, size_t n) { s.append((const char*)p, n); return n; }
   friend String operator+(const String& a, const String& b) { return a.s + b.s; }
   friend String operator+(const String& a, const char* b) { return a.s + b; }
   friend String operator+(const char* a, const String& b) { return std::string(a) + b.s; }

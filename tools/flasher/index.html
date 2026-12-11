@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FATbox – Web-Flasher</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+:root{--bg:#0f1115;--pn:#181b21;--pn2:#22262f;--bd:#323846;--tx:#f1f3f5;--dim:#9aa1ae;--red:#dc2626;--grn:#22c55e;--yel:#eab308}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:#991515;border-bottom:1px solid rgba(255,255,255,.15);padding:14px 18px;display:flex;align-items:center;gap:10px}
+header h1{margin:0;font-size:19px;flex:1}
+.badge{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
+main{max-width:740px;margin:18px auto;padding:0 14px 36px}
+.card{background:var(--pn);border:1px solid #232833;border-radius:12px;padding:15px 16px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:16px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+@media(max-width:560px){.opts{grid-template-columns:1fr}}
+.opt{background:var(--pn2);border:2px solid var(--bd);border-radius:10px;padding:10px 12px;text-align:left;color:var(--tx);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.opt:hover{filter:brightness(1.1)}
+.opt.act{border-color:var(--red);background:#2d1519}
+.opt b{font-size:14px}
+.opt small{font-size:12px;color:var(--dim)}
+.summary{background:#12151b;border:1px solid var(--bd);border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.btn{background:var(--red);color:#fff;border:0;border-radius:9px;padding:10px 18px;font:600 15px/1.2 inherit;cursor:pointer}
+.btn:hover{filter:brightness(1.12)}
+.dl{color:#93c5fd;font-size:13px;text-decoration:none}
+.dl:hover{text-decoration:underline}
+.warn{background:#3a2e0b;border:1px solid #854d0e;color:#fde047;border-radius:9px;padding:10px 12px;font-size:13.5px;margin-bottom:14px}
+.dim{color:var(--dim);font-size:13px}
+code{background:#090b0e;padding:2px 6px;border-radius:4px;font-size:12.5px}
+ul{margin:6px 0 0;padding-left:18px}
+.hide{display:none}
+</style></head><body>
+<header>
+  <h1>FATbox – Browser-Flasher</h1>
+  <span class="badge" id="ver">Firmware</span>
+</header>
+<main>
+  <div id="noSerial" class="warn hide">
+    Dein Browser unterstützt <b>WebSerial</b> nicht. Bitte öffne diese Seite auf einem PC/Mac/Linux in <b>Google Chrome</b>, <b>Microsoft Edge</b> oder <b>Opera</b> (nicht Safari/Firefox/Handy).
+  </div>
+
+  <div class="card">
+    <h2>1. Gerät auswählen</h2>
+    <div class="opts" id="gRolle">
+      <button class="opt act" data-v="fat" onclick="setOpt('rolle','fat')">
+        <b>CYD 1: FAT + Zentrale + Web-UI</b>
+        <small>Anzeigetableau nach DIN 14662, BMZ-Logik &amp; WLAN</small>
+      </button>
+      <button class="opt" data-v="fbf" onclick="setOpt('rolle','fbf')">
+        <b>CYD 2: Feuerwehr-Bedienfeld (FBF)</b>
+        <small>Bedienfeld nach DIN 14661 mit ESP-NOW-Funk</small>
+      </button>
+    </div>
+
+    <h2>2. Display-Variante</h2>
+    <div class="opts" id="gDisp">
+      <button class="opt act" data-v="ili" onclick="setOpt('disp','ili')">
+        <b>Standard-CYD (ILI9341)</b>
+        <small>ESP32-2432S028R mit 1× Micro-USB-Buchse</small>
+      </button>
+      <button class="opt" data-v="st7789" onclick="setOpt('disp','st7789')">
+        <b>ST7789 (meist CYD2USB)</b>
+        <small>Wenn das Bild gestört oder farbinvertiert war</small>
+      </button>
+    </div>
+
+    <h2>3. Einbaulage</h2>
+    <div class="opts" id="gRot" style="margin-bottom:0">
+      <button class="opt act" data-v="norm" onclick="setOpt('rot','norm')">
+        <b>Normal (Lage 1)</b>
+        <small>Standard für das FAT (USB rechts/unten je nach Board)</small>
+      </button>
+      <button class="opt" data-v="rot" onclick="setOpt('rot','rot')">
+        <b>180° gedreht (Lage 3)</b>
+        <small>Standard für das FBF im Gehäuse</small>
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>4. Per USB flashen</h2>
+    <div class="summary">
+      <div>
+        <div style="font-weight:700" id="envTitle">fat</div>
+        <div class="dim">PlatformIO-Umgebung: <code id="envCode">fat</code></div>
+        <div style="margin-top:4px"><a class="dl" id="dlBin" href="fw/fat/firmware.bin">⬇ firmware.bin einzeln laden</a></div>
+      </div>
+      <esp-web-install-button id="inst" manifest="manifests/fat.json">
+        <button slot="activate" class="btn">Jetzt flashen</button>
+        <span slot="unsupported">WebSerial nicht unterstützt (Chrome/Edge nutzen)</span>
+        <span slot="not-allowed">Nur über HTTPS oder localhost nutzbar</span>
+      </esp-web-install-button>
+    </div>
+    <p class="dim" style="margin:10px 0 0">
+      <b>Tipp bei Updates:</b> Lasse den Haken <i>„Erase device / Gerät löschen“</i> beim Dialog <b>aus</b> – dann bleiben deine Touch-Kalibrierung, WLAN-Zugangsdaten und gespeicherten Objekte/Profile erhalten. Bei einem fabrikneuen Board empfiehlt sich einmaliges Löschen.
+    </p>
+  </div>
+
+  <div class="card dim">
+    <h2 style="color:var(--tx)">Kurzanleitung &amp; Fehlersuche</h2>
+    <ul>
+      <li>CYD mit einem <b>Datenkabel</b> (kein reines Ladekabel) am PC anschließen und auf <b>Jetzt flashen</b> klicken.</li>
+      <li>Im Auswahlfenster den seriellen Port wählen (z. B. <code>USB-SERIAL CH340</code> oder <code>CP2102</code>).</li>
+      <li>Bleibt der Verbindungsaufbau hängen: <b>BOOT</b>-Taste am CYD gedrückt halten, bis <i>Installing</i> erscheint.</li>
+      <li>Über den Dialog <b>Logs &amp; Console</b> kannst du direkt nach dem Flashen die serielle Ausgabe (Funkkanal, MAC, Reset-Grund) prüfen.</li>
+    </ul>
+  </div>
+</main>
+<script>
+const S={rolle:'fat',disp:'ili',rot:'norm'};
+let avail=null;
+function envName(){
+  if(S.rolle==='fat'&&S.disp==='ili'&&S.rot==='norm')return 'fat';
+  if(S.rolle==='fat'&&S.disp==='ili'&&S.rot==='rot')return 'fat_rot';
+  if(S.rolle==='fat'&&S.disp==='st7789'&&S.rot==='norm')return 'fat_st7789';
+  if(S.rolle==='fat'&&S.disp==='st7789'&&S.rot==='rot')return 'fat_st7789_rot';
+  if(S.rolle==='fbf'&&S.disp==='ili'&&S.rot==='rot')return 'fbf';
+  if(S.rolle==='fbf'&&S.disp==='ili'&&S.rot==='norm')return 'fbf_norm';
+  if(S.rolle==='fbf'&&S.disp==='st7789'&&S.rot==='rot')return 'fbf_st7789';
+  return 'fbf_st7789_norm';
+}
+const TITLES={
+  fat:'FAT + Zentrale (ILI9341, Normal)',
+  fat_rot:'FAT + Zentrale (ILI9341, 180° gedreht)',
+  fbf:'FBF – Bedienfeld (ILI9341, 180° gedreht)',
+  fbf_norm:'FBF – Bedienfeld (ILI9341, Normal)',
+  fat_st7789:'FAT + Zentrale (ST7789, Normal)',
+  fat_st7789_rot:'FAT + Zentrale (ST7789, 180° gedreht)',
+  fbf_st7789:'FBF – Bedienfeld (ST7789, 180° gedreht)',
+  fbf_st7789_norm:'FBF – Bedienfeld (ST7789, Normal)'
+};
+function sync(){
+  [['gRolle',S.rolle],['gDisp',S.disp],['gRot',S.rot]].forEach(([id,val])=>{
+    document.querySelectorAll('#'+id+' .opt').forEach(b=>b.classList.toggle('act',b.dataset.v===val));
+  });
+  const e=envName();
+  document.getElementById('envTitle').textContent=TITLES[e]||e;
+  document.getElementById('envCode').textContent=e;
+  document.getElementById('inst').setAttribute('manifest','manifests/'+e+'.json');
+  document.getElementById('dlBin').setAttribute('href','fw/'+e+'/firmware.bin');
+}
+function setOpt(k,v){
+  S[k]=v;
+  if(k==='rolle')S.rot=(v==='fbf'?'rot':'norm');
+  sync();
+}
+if(!('serial' in navigator))document.getElementById('noSerial').classList.remove('hide');
+fetch('manifests/info.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j)return;
+  document.getElementById('ver').textContent='v'+j.version;
+  avail=j.envs||[];
+}).catch(()=>{});
+sync();
+</script>
+</body></html>
