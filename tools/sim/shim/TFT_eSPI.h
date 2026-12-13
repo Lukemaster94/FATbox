@@ -33,7 +33,8 @@ class TFT_eSPI {
   static constexpr int W = 320, H = 240;
 
   void init() {}
-  void setRotation(uint8_t) {}
+  void setRotation(uint8_t r) { rot = r; }
+  uint8_t getRotation() const { return rot; }
   void invertDisplay(bool) {}
 
   void drawPixel(int32_t x, int32_t y, uint32_t c);
@@ -72,5 +73,6 @@ class TFT_eSPI {
   uint8_t font = 1;
   const GFXfont* gfx = nullptr;
   int glyphAb = 0, glyphBb = 0;
+  uint8_t rot = 1;
   bool inRoundRect(int32_t px, int32_t py, int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
 };

@@ -2,6 +2,8 @@
 // Prüft die BMZ-Logik und speichert Screenshots der FAT-Oberfläche.
 #include <string>
 
+#include "LittleFS.h"
+#include "Preferences.h"
 #include "TFT_eSPI.h"
 #include "bmz.h"
 #include "vorlagen.h"
@@ -475,6 +477,47 @@ int main(int argc, char** argv) {
   fbfOnline = false;
   lauf(4000);
   check(!bmz.fbfVerbunden(), "FBF-Ausfall erkannt");
+
+  printf("== Kalibrierung, Farbtest & Bildlage (180 Grad)\n");
+  Preferences::clear();
+  g_simRawTaps.clear();
+  // 1) Kreuz oben links (24, 24), 2) Kreuz unten rechts (296, 216),
+  // 3) Farbtest JA (84, 150), 4) Bildlage DREHEN (236, 150),
+  // 5) in gedrehter Lage 3: JA liegt physisch bei (236, 90)
+  g_simRawTaps.push_back({462, 596});
+  g_simRawTaps.push_back({3437, 3444});
+  g_simRawTaps.push_back({1118, 2465});
+  g_simRawTaps.push_back({2781, 2465});
+  g_simRawTaps.push_back({2781, 1575});
+  Screen::calibrate();
+  check(Screen::rotation() == 3 && tft.getRotation() == 3,
+        "Bildlage im Kalibriermenü auf 180 Grad (3) umgeschaltet");
+  Preferences pr;
+  pr.begin("fatbox", true);
+  check(pr.getUChar("rot", 1) == 3 && pr.getUChar("crot", 1) == 3,
+        "Bildlage 3 und Kalibrierungs-Rotation 3 im NVS gespeichert");
+  pr.end();
+  // Neustart simulieren (ohne Berührung)
+  g_simRawTaps.clear();
+  g_simTouch = false;
+  g_simMs += 300;
+  Screen::begin("FAT + Zentrale", "Sim");
+  check(Screen::rotation() == 3 && tft.getRotation() == 3,
+        "Bildlage 3 bleibt nach Neustart aus NVS aktiv");
+  // Touch-Koordinate für logisch (84, 150) in Lage 3 (physisch 2781, 1575) prüfen
+  g_simRawTaps.push_back({2781, 1575});
+  g_simMs += 20;
+  TouchEvent tev = Screen::poll();
+  check(tev.type == TouchEvent::DOWN && abs(tev.x - 84) <= 2 && abs(tev.y - 150) <= 2,
+        "Touch-Koordinaten bleiben nach Neustart in Lage 3 korrekt gespiegelt");
+  g_simRawTaps.clear();
+  g_simTouch = false;
+  g_simMs += 200;
+  Screen::poll();
+  Preferences::clear();
+  Screen::begin("FAT + Zentrale", "Sim");
+  check(Screen::rotation() == 1 && tft.getRotation() == 1,
+        "NVS-Reset stellt Standardlage 1 wieder her");
 
   printf("\n%s (%d Fehler)\n", fehler ? "FEHLGESCHLAGEN" : "ALLE PRÜFUNGEN BESTANDEN", fehler);
   return fehler ? 1 : 0;

@@ -26,7 +26,7 @@
 #define SCREEN_W        320
 #define SCREEN_H        240
 
-#define FATBOX_VERSION  "1.3.0"
+#define FATBOX_VERSION  "1.3.1"
 
 // Funkkanal (muss mit dem WLAN-AP der Zentrale übereinstimmen) und
 // Netz-ID, damit mehrere FATboxen im selben Raum sich nicht stören.
@@ -171,6 +171,7 @@ namespace Screen {
 void begin(const char* title, const char* subtitle);  // inkl. Startbild & ggf. Kalibrierung
 TouchEvent poll();                                     // regelmäßig in loop() aufrufen
 void calibrate();
+uint8_t rotation();
 void setBrightness(uint8_t percent);
 uint32_t lastTouchMs();
 

@@ -31,7 +31,7 @@ FATbox bildet eine Brandmeldeanlage realistisch zum Anfassen nach – **ohne Lö
 | **4. Szenarien-Baukasten (ohne Code)** | **5. Protokoll mit Einsatzzeiten** | **6. Vorlagen & eigene Profile** |
 | <img src="docs/img/web_6_baukasten.png" width="245" alt="Szenarien-Baukasten"> | <img src="docs/img/web_4_protokoll.png" width="245" alt="Protokoll-Tab"> | <img src="docs/img/web_5_konfig.png" width="245" alt="Konfig-Tab"> |
 
-*(Alle Bilder stammen direkt aus dem eingebauten PC-Simulator der aktuellen Version `v1.3.0`.)*
+*(Alle Bilder stammen direkt aus dem eingebauten PC-Simulator der aktuellen Version `v1.3.1`.)*
 
 ---
 
@@ -95,9 +95,10 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
 ### Schritt 2: Einschalten, kalibrieren & Funktest
 
 1. Beide Displays mit Strom versorgen. Nach dem Startbild erscheinen FAT und FBF – das FBF zeigt oben rechts grün **in Betrieb**, sobald es die Zentrale empfängt (dauert meist unter 2 Sekunden).
-2. **Touch kalibrieren & Farbtest (beim ersten Start empfohlen):** Tippe während des roten Startbildschirms kurz auf das Display (oder drücke die `BOOT`-Taste). Tippe nacheinander auf die beiden gelben Kreuze. Danach erscheint der Farbtest:
-   - Siehst du oben schwarzen Hintergrund, links **grün** und rechts **rot**? Tippe **JA**.
-   - Sind die Farben vertauscht (weißer Hintergrund, grün/rot falsch)? Tippe **NEIN**, bis es passt. Beides wird dauerhaft auf dem jeweiligen Gerät gespeichert.
+2. **Touch, Farben & Bildlage einstellen (beim ersten Start empfohlen):** Tippe während des roten Startbildschirms kurz auf das Display (oder drücke die `BOOT`-Taste):
+   1. **Touch-Kreuz:** Tippe nacheinander auf die beiden gelben Kreuze.
+   2. **Farbtest:** Siehst du oben schwarzen Hintergrund, links **grün** und rechts **rot**? Tippe **JA** – oder **NEIN**, falls die Farben vertauscht sind.
+   3. **Bildlage (Drehung):** Steht der Text aufrecht? Tippe **JA** – oder **DREHEN (180 Grad)**, falls das Display kopfüber im Gehäuse steckt (die Touch-Kalibrierung wird dabei automatisch mitgedreht). Alle drei Einstellungen bleiben dauerhaft im Gerät gespeichert.
 
 <p align="center">
   <img src="docs/img/fat_6_anzeigentest.png" width="260" alt="FAT Anzeigentest">
@@ -161,7 +162,7 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
   <img src="docs/img/web_3_bedienung.png" width="235" alt="Kopfleiste mit Ton-Popover und Zentralenstörungen">
 </p>
 
-- **Immer sichtbare Kopfleiste:** Zeigt Objektname, Firmware-Version (z. B. `v1.3.0`), ob das FBF verbunden bzw. aufgeschlossen ist, Uhrzeit und den **1-Tap-Ton-Button** (Alles stumm, FAT-Summer oder FBF-Hupen getrennt stummschalten, gemeinsame Lautstärke 0–100 %).
+- **Immer sichtbare Kopfleiste:** Zeigt Objektname, Firmware-Version (z. B. `v1.3.1`), ob das FBF verbunden bzw. aufgeschlossen ist, Uhrzeit und den **1-Tap-Ton-Button** (Alles stumm, FAT-Summer oder FBF-Hupen getrennt stummschalten, gemeinsame Lautstärke 0–100 %).
 - **Laufendes Szenario (Szenario-Leiste):** Sobald ein Szenario startet, erscheint oben auf allen Tabs eine Steuerleiste mit Fortschrittsbalken, Countdown bis zum nächsten Schritt, **Pause / Weiter**, **Schritt vorziehen** (`⏭ Schritt`) und **Stopp**.
 - **Tab `Live`:**
   - Bedienbarer **FAT-Spiegel** (Tasten `▲`, `▼`, `Anzeigeebene`, `Summer ab`, `Lampentest FAT + FBF`, Haken `WLAN/Funk-Zeile am FAT`).
@@ -224,7 +225,7 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
 | **Web-Flasher findet keinen USB-Port / Verbindung hängt** | Oft wird ein reines **Ladekabel** ohne Datenadern verwendet → anderes USB-Kabel testen. Bleibt der Verbindungsaufbau bei *Connecting…* stehen: die kleine **BOOT**-Taste am CYD gedrückt halten, bis *Installing* startet (unter Windows ggf. einmal CH340/CP2102-USB-Treiber installieren). |
 | **Touch reagiert daneben** | Beim roten Startbildschirm tippen (oder `BOOT`-Taste drücken) → die 2 Kreuze neu kalibrieren. |
 | **Farben sind verdreht (weißer Hintergrund, grün/rot vertauscht)** | Ebenfalls beim Startbild tippen → kalibrieren → beim anschließenden Farbtest auf **NEIN** tippen (wird dauerhaft gespeichert). |
-| **Display-Bild steht auf dem Kopf** | Im [Web-Flasher](tools/flasher/index.html) die andere **Einbaulage** (*Normal* ↔ *180° gedreht*) wählen und erneut flashen. Die Touch-Kalibrierung rechnet sich automatisch um! |
+| **Display-Bild steht auf dem Kopf** | Beim roten Startbild berühren (oder `BOOT`-Taste drücken) → Kalibrierung & Farbtest bestätigen → bei „Bildlage“ auf **DREHEN (180 Grad)** und dann **JA** tippen (dauerhaft gespeichert, **kein** Neu-Flashen nötig). Alternativ direkt beim Flashen im [Web-Flasher](tools/flasher/index.html) die passende Einbaulage wählen. |
 | **Bild komplett gestört / Streifen / halbes Bild** | Es ist ein neueres **CYD2USB** mit ST7789-Display → im Web-Flasher auf **`ST7789 (meist CYD2USB)`** umstellen (`fat_st7789` / `fbf_st7789`). |
 | **FBF zeigt „Warte auf BMZ K6“ / „KEINE BMZ“** | Läuft das FAT? Haben beide Displays Standard-Kanal/Netz-ID (wurde eins ggf. früher mit geänderten Flags gebaut)? |
 | **Handy lädt die Ausbilder-Seite nicht** | Bei verbundenem WLAN `FATbox-XXXX` kurz die **mobilen Daten** am Smartphone ausschalten und `http://192.168.4.1` direkt im Browser öffnen. |
@@ -276,7 +277,7 @@ build_flags =
 
 Weitere Compile-Optionen in `src/common/fatbox.h` / `src/common/fatbox.cpp`:
 - `-DFATBOX_TX_POWER=WIFI_POWER_13dBm` (Standard: `WIFI_POWER_19_5dBm` – nützlich gegen Brownouts an schwachen USB-Ports oder gegen leichtes Lautsprecher-Ticken).
-- `-DFATBOX_ROTATION=1` oder `3` (Touch-Kalibrierung aus NVS wird beim Wechsel automatisch über `crot` umgerechnet).
+- `-DFATBOX_ROTATION=1` oder `3` (Standard-Einbaulage, solange im Start-Kalibriermenü unter NVS-Key `rot` noch nichts abweichendes gewählt wurde; Touch-Kalibrierung wird beim Wechsel automatisch über `crot` umgerechnet).
 - `-DFATBOX_GAMMA_FIX=0` (schaltet den ILI9341-Kontrast-/Gamma-Fix in `Screen::applyGamma()` bei Bedarf ab).
 
 ---
@@ -397,7 +398,7 @@ Alle Funkpakete tragen einen 9-Byte-Header (`Proto::Header`: `magic = 0x42544146
 - **`PKT_HELLO` (`HelloPkt`, FBF → FAT):** Lebenszeichen alle `500 ms` inkl. Schlüsselstellung (`aufgeschlossen`); Verbindung gilt nach `4000 ms` ohne Empfang als verloren.
 
 **Wichtig bei Updates (`FATBOX_VERSION` vs. `Proto::VERSION`):**
-- `FATBOX_VERSION` (`"1.3.0"`) ist die Firmware-Version für Startbildschirm, Web-Header, Crash-Bericht und Web-Flasher.
+- `FATBOX_VERSION` (`"1.3.1"`) ist die Firmware-Version für Startbildschirm, Web-Header, Crash-Bericht und Web-Flasher.
 - `Proto::VERSION` (`2`) wird nur hochgezählt, wenn sich das binäre ESP-NOW-Paketlayout ändert – solange es bei `2` bleibt, arbeiten FAT und FBF aus unterschiedlichen 1.2/1.3-Ständen kompatibel zusammen.
 
 </details>
@@ -418,7 +419,7 @@ Die Web-Oberfläche liegt als kompilierter `PROGMEM`-String (`INDEX_HTML`) in [s
 | `POST /api/restart` | Neustart nach WLAN-Änderung (`ESP.restart()`) | Ja |
 
 - **Partitionstabelle:** `min_spiffs.csv` (~1,9 MB App + SPIFFS-Partition für `LittleFS`). Vor `LittleFS.begin()` prüft `dateisystemPruefen()` auf inkompatible Werks-Superblöcke, damit frisch geflashte Boards nicht in eine Boot-Schleife geraten.
-- **NVS (`Preferences` „fatbox“):** speichert Touch-Kalibrierung (`cx0..cy1`, `crot`) und Farbinvertierung (`inv`) getrennt vom `LittleFS`.
+- **NVS (`Preferences` „fatbox“):** speichert Touch-Kalibrierung (`cx0..cy1`, `crot`), Farbinvertierung (`inv`) und gewählte Bildlage (`rot`) getrennt vom `LittleFS`.
 - **Crash-Diagnose:** Bei Neustart nach Panic/Watchdog zeigt `zeigeAbsturz()` automatisch `PC`, `Cause`, `ELF`-Hash und Backtrace direkt auf dem Display an (inkl. `esp32_exception_decoder` in PlatformIO).
 
 </details>
@@ -465,6 +466,11 @@ docs/img/             Alle aktuellen Hardware- und Smartphone-Screenshots
 ---
 
 ## 10. Versionshistorie & Lizenz
+
+### Neu in 1.3.1
+
+- **Bildlage-Auswahl direkt am Display:** Im Start-/Kalibriermenü folgt nach den Touch-Kreuzen und dem Farbtest nun direkt die Frage zur **Bildlage** (*JA* / *DREHEN 180 Grad*). Die Drehung wird mitsamt gespiegelter Touch-Kalibrierung dauerhaft im NVS (`rot`) gespeichert – kein Neu-Flashen nötig.
+- **FBF-Titelzeile:** Verbindungstext *„Warte auf BMZ K…“* / *„in Betrieb“* rechtsbündig ausgerichtet, damit auch zweistellige Kanäle sauber passen.
 
 ### Neu in 1.3
 

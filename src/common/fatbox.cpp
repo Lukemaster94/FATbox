@@ -160,25 +160,49 @@ static int16_t  lastX = 0, lastY = 0;
 #define FATBOX_ROTATION 1
 #endif
 static_assert(FATBOX_ROTATION == 1 || FATBOX_ROTATION == 3, "FATBOX_ROTATION muss 1 oder 3 sein");
+static uint8_t aktRotation = FATBOX_ROTATION;
+
+uint8_t rotation() { return aktRotation; }
+
+static void mirrorCalibration() {
+  int16_t t = calX0; calX0 = calX1; calX1 = t;
+  t = calY0; calY0 = calY1; calY1 = t;
+}
+
+static void loadRotation() {
+  Preferences p;
+  p.begin("fatbox", true);
+  uint8_t r = p.getUChar("rot", FATBOX_ROTATION);
+  p.end();
+  aktRotation = (r == 1 || r == 3) ? r : FATBOX_ROTATION;
+}
+
+static void saveRotation() {
+  Preferences p;
+  p.begin("fatbox", false);
+  p.putUChar("rot", aktRotation);
+  p.end();
+}
 
 static void loadCalibration() {
   Preferences p;
   p.begin("fatbox", true);
+  calX0 = 200; calX1 = 3700; calY0 = 240; calY1 = 3800;
+  uint8_t calRot = 1;
   if (p.isKey("cx0")) {
     calX0 = p.getShort("cx0", calX0);
     calX1 = p.getShort("cx1", calX1);
     calY0 = p.getShort("cy0", calY0);
     calY1 = p.getShort("cy1", calY1);
+    calRot = p.getUChar("crot", 1);
     Serial.printf("[touch] Kalibrierung geladen: x %d..%d  y %d..%d\n", calX0, calX1, calY0, calY1);
   }
+  p.end();
   // Kalibrierung stammt aus der anderen Bildlage (oder von vor dieser Einstellung = Lage 1):
   // um 180 Grad gedreht heißt beide Achsen gespiegelt.
-  uint8_t calRot = p.getUChar("crot", 1);
-  p.end();
-  if (calRot != FATBOX_ROTATION) {
-    int16_t t = calX0; calX0 = calX1; calX1 = t;
-    t = calY0; calY0 = calY1; calY1 = t;
-    Serial.printf("[touch] Kalibrierung auf Bildlage %d umgerechnet\n", FATBOX_ROTATION);
+  if (calRot != aktRotation) {
+    mirrorCalibration();
+    Serial.printf("[touch] Kalibrierung auf Bildlage %d umgerechnet\n", aktRotation);
   }
 }
 
@@ -229,7 +253,7 @@ static void saveCalibration() {
   p.putShort("cx1", calX1);
   p.putShort("cy0", calY0);
   p.putShort("cy1", calY1);
-  p.putUChar("crot", FATBOX_ROTATION);
+  p.putUChar("crot", aktRotation);
   p.end();
 }
 
@@ -339,6 +363,40 @@ void calibrate() {
   }
   saveInversion();
   Serial.printf("[tft] Farbinvertierung: %s\n", (INV_BASIS ^ invFlip) ? "an" : "aus");
+
+  // Bildlage: 1 = normal, 3 = um 180 Grad gedreht (z. B. FBF im Gehäuse)
+  for (;;) {
+    tft.fillScreen(TFT_BLACK);
+    tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    tft.setFreeFont(&FreeSans9pt7b);
+    tft.setTextDatum(MC_DATUM);
+    tft.drawString("Bildlage: Steht dieser Text", SCREEN_W / 2, 30);
+    tft.drawString("aufrecht und richtig herum?", SCREEN_W / 2, 54);
+    tft.fillRoundRect(16, 90, 136, 120, 10, TFT_GREEN);
+    tft.fillRoundRect(SCREEN_W - 152, 90, 136, 120, 10, TFT_RED);
+    tft.setFreeFont(&FreeSansBold12pt7b);
+    tft.setTextColor(TFT_BLACK, TFT_GREEN);
+    tft.drawString("JA", 84, 150);
+    tft.setTextColor(TFT_WHITE, TFT_RED);
+    tft.drawString("DREHEN", SCREEN_W - 84, 138);
+    tft.setFreeFont(&FreeSans9pt7b);
+    tft.drawString("180 Grad", SCREEN_W - 84, 168);
+
+    int16_t rx, ry;
+    if (!sampleRaw(rx, ry)) continue;
+    TS_Point tp;
+    tp.x = rx;
+    tp.y = ry;
+    int16_t x, y;
+    mapPoint(tp, x, y);
+    if (x < SCREEN_W / 2) break;  // JA
+    aktRotation = (aktRotation == 1) ? 3 : 1;
+    mirrorCalibration();
+    tft.setRotation(aktRotation);
+  }
+  saveRotation();
+  saveCalibration();
+  Serial.printf("[tft] Bildlage: %u (%s)\n", aktRotation, aktRotation == 3 ? "180 Grad gedreht" : "normal");
   tft.setFreeFont(&FreeSans9pt7b);
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
 }
@@ -389,7 +447,8 @@ static void zeigeAbsturz() {
 
 void begin(const char* title, const char* subtitle) {
   tft.init();
-  tft.setRotation(FATBOX_ROTATION);
+  loadRotation();
+  tft.setRotation(aktRotation);
   applyGamma();
   loadInversion();
   applyInversion();
@@ -419,7 +478,7 @@ void begin(const char* title, const char* subtitle) {
   tft.drawString(subtitle, SCREEN_W / 2, 155);
   tft.drawString("v" FATBOX_VERSION " - nur zu Ausbildungszwecken", SCREEN_W / 2, 222);
   tft.setTextFont(1);
-  tft.drawString("Beruehren = Touch kalibrieren + Farbtest", SCREEN_W / 2, 180);
+  tft.drawString("Beruehren = Kalibrierung / Farben / Drehung", SCREEN_W / 2, 180);
 
   // Grund des letzten Neustarts (Diagnose ohne PC)
   const char* grund = "?";

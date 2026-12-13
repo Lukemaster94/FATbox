@@ -5,6 +5,7 @@
 #include "LittleFS.h"
 #include "TFT_eSPI.h"
 #include "WiFi.h"
+#include "XPT2046_Touchscreen.h"
 #include "esp_now.h"
 #include "esp_wifi.h"
 
@@ -20,6 +21,7 @@ SimWiFi WiFi;
 SimLittleFS LittleFS;
 bool g_simTouch = false;
 int16_t g_simTouchX = 0, g_simTouchY = 0;
+std::deque<SimRawTap> g_simRawTaps;
 esp_now_recv_cb_t g_simRecvCb = nullptr;
 std::vector<std::vector<uint8_t>> g_simSent;
 
