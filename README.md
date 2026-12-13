@@ -226,7 +226,7 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
 | **Farben sind verdreht (weißer Hintergrund, grün/rot vertauscht)** | Ebenfalls beim Startbild tippen → kalibrieren → beim anschließenden Farbtest auf **NEIN** tippen (wird dauerhaft gespeichert). |
 | **Display-Bild steht auf dem Kopf** | Im [Web-Flasher](tools/flasher/index.html) die andere **Einbaulage** (*Normal* ↔ *180° gedreht*) wählen und erneut flashen. Die Touch-Kalibrierung rechnet sich automatisch um! |
 | **Bild komplett gestört / Streifen / halbes Bild** | Es ist ein neueres **CYD2USB** mit ST7789-Display → im Web-Flasher auf **`ST7789 (meist CYD2USB)`** umstellen (`fat_st7789` / `fbf_st7789`). |
-| **FBF zeigt „Warte auf BMZ K…“ / „KEINE BMZ“** | Läuft das FAT? Haben beide Displays Standard-Kanal/Netz-ID (wurde eins ggf. früher mit geänderten Flags gebaut)? |
+| **FBF zeigt „Warte auf BMZ K6“ / „KEINE BMZ“** | Läuft das FAT? Haben beide Displays Standard-Kanal/Netz-ID (wurde eins ggf. früher mit geänderten Flags gebaut)? |
 | **Handy lädt die Ausbilder-Seite nicht** | Bei verbundenem WLAN `FATbox-XXXX` kurz die **mobilen Daten** am Smartphone ausschalten und `http://192.168.4.1` direkt im Browser öffnen. |
 | **Kein Ton am Lautsprecher** | Lautsprecher richtig an der 2-poligen Buchse **SPEAK** eingesteckt? In der Web-Oberfläche oben rechts prüfen, ob „stumm“ aktiv ist und Lautstärke > 0 % steht. |
 | **Leises Ticken im Lautsprecher in Ruhe** | Der Audio-Verstärker (`SC8002B`) auf dem CYD bleibt dauerhaft aktiv und fängt nahe WLAN-Pakete auf. Abhilfe beim Selbstbauen: Sendeleistung mit `-DFATBOX_TX_POWER=WIFI_POWER_13dBm` senken oder einen kleinen Widerstand (ca. 47–100 Ω) in eine der beiden Lautsprecherleitungen einfügen. |

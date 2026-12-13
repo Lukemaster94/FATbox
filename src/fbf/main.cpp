@@ -172,17 +172,15 @@ static void zeichneTitel() {
   }
   Ui::drawText2("Feuerwehr-Bedienfeld", 8, 12, ML_DATUM, TFT_WHITE, C_GEHAEUSE);
 
-  // Betriebsanzeige rechts
+  // Betriebsanzeige rechts: rechtsbündig, LED direkt links vom Text, damit auch
+  // längere Texte (z. B. zweistelliger Kanal) nicht am Rand abgeschnitten werden
   bool v = verbunden();
-  if (v) {
-    Ui::drawLed(SCREEN_W - 120, 12, 6, Ui::C_GREEN, Ui::C_GRN_DARK, true);
-    Ui::drawText2("in Betrieb", SCREEN_W - 108, 12, ML_DATUM, TFT_WHITE, C_GEHAEUSE);
-  } else {
-    char buf[24];
-    snprintf(buf, sizeof(buf), "Warte auf BMZ K%u", Link::channel());
-    Ui::drawLed(SCREEN_W - 120, 12, 6, Ui::C_GREEN, Ui::C_GRN_DARK, blink);
-    Ui::drawText2(buf, SCREEN_W - 108, 12, ML_DATUM, Ui::C_YELLOW, C_GEHAEUSE);
-  }
+  char buf[24];
+  if (v) snprintf(buf, sizeof(buf), "in Betrieb");
+  else snprintf(buf, sizeof(buf), "Warte auf BMZ K%u", Link::channel());
+  int16_t tx = SCREEN_W - 6 - Ui::textWidth2(buf);
+  Ui::drawLed(tx - 12, 12, 6, Ui::C_GREEN, Ui::C_GRN_DARK, v || blink);
+  Ui::drawText2(buf, tx, 12, ML_DATUM, v ? TFT_WHITE : Ui::C_YELLOW, C_GEHAEUSE);
 }
 
 static void zeichneAnzeige(int16_t y, bool an, const char* text) {
