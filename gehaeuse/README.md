@@ -1,0 +1,87 @@
+# FATbox – Gehäuse zum 3D-Drucken (Stand v4)
+
+Mobiles Gehäuse für **beide Displays, zwei Lautsprecher, einen Akku und ein Lade-/Boostmodul**: FAT links, FBF rechts, Hauptschalter in der Mitte, Laden über USB-C. Außenmaß **230 × 120 × 28 mm**, zweiteilig (Frontplatte + Wanne), verschraubt mit M3-Schrauben in M3-Einschmelzmuttern.
+
+> [!TIP]
+> GitHub zeigt STL-Dateien als drehbares 3D-Modell an – einfach unten auf eine der STL-Dateien klicken.
+
+> [!WARNING]
+> Für die Akku-Box sind **ein paar einfache Lötstellen nötig** (siehe [Lötarbeiten](#lötarbeiten)). Nachbau und Betrieb mit Lithium-Akkus erfolgen auf eigene Verantwortung – Akku nur mit Schutzschaltung verwenden, Polarität vor dem ersten Einschalten prüfen.
+
+## Dateien
+
+| Datei | Teil | Stück | Hinweis |
+|-------|------|:-----:|---------|
+| [`stl/FATbox_Frontplatte_v4.stl`](stl/FATbox_Frontplatte_v4.stl) · [`3mf/FATbox_Frontplatte_v4.3mf`](3mf/FATbox_Frontplatte_v4.3mf) | Frontplatte mit Displayfenstern, Lautsprechergittern, Schalterloch und Halter für das Lademodul | 1 | 230 × 120 × 14,2 mm |
+| [`stl/FATbox_Wanne_v4.stl`](stl/FATbox_Wanne_v4.stl) · [`3mf/FATbox_Wanne_v4.3mf`](3mf/FATbox_Wanne_v4.3mf) | Wanne (Rückseite) mit Lüftungsschlitzen, USB-Öffnungen, Saugnapf-Domen und Magnettaschen | 1 | 230 × 120 × 25 mm |
+| [`stl/FATbox_Stoessel_v4.stl`](stl/FATbox_Stoessel_v4.stl) | Stößel für die Tasten **BOOT** und **RST** beider CYDs (von außen durch die Rückwand bedienbar) | **4** | Ø 4 / 2,6 × 14,9 mm |
+
+STL und 3MF enthalten dieselbe Geometrie in Millimetern; die Teile liegen bereits in Druckausrichtung.
+
+## Druckhinweise
+
+- **Material:** PETG (formstabiler als PLA, wenn die Box im Auto oder in der Sonne liegt). Bedarf ca. **150–200 g**.
+- **Druckbett:** mindestens **235 × 125 mm** (getestet auf einem 256-mm-Drucker). Auf 220-mm-Betten passt die Box nicht.
+- **Ohne Stützen.** Ausrichtung so lassen, wie die Dateien sie mitbringen:
+  - **Frontplatte:** Sichtseite nach **unten** aufs Druckbett.
+  - **Wanne:** Boden nach **unten**.
+  - **Stößel:** stehend, breiter Bund nach unten; alle vier zusammen drucken, ggf. mit Brim.
+- **Einstellungen (Richtwerte):** 0,2 mm Schichthöhe, 0,4-mm-Düse, 3–4 Wände (wegen der Schraubdome und Einschmelzmuttern), 15–20 % Füllung.
+- Nach dem Druck die **Magnete** einkleben (Taschen von innen, außen bleiben 0,4 mm Haut) und die **Einschmelzmuttern** mit dem Lötkolben einsetzen.
+
+## Schrauben, Muttern & Kleinteile
+
+| Teil | Stück | Wofür | Wohin |
+|------|:-----:|-------|-------|
+| **M3-Einschmelzmutter** (für Loch Ø 4,2 mm, max. 8 mm lang) | 4 | Gehäuse verschrauben | Eckdome der Wanne, von oben |
+| **M3 × 8 Zylinderkopfschraube** (ISO 4762 / ISO 7380) | 4 | Frontplatte an Wanne | durch die Frontplatte in die Einschmelzmuttern |
+| **M3 × 6 Schraube** | 8 | 2 × CYD | direkt in die Kernlöcher (Ø 2,5) der Frontplatte, Lochbild 78,5 × 42 mm |
+| **M3 × 6 Schraube** | 4 | 2 × Lautsprecher | direkt in die Kernlöcher der Frontplatte, Lochbild 63,8 × 24,3 mm |
+| **M4-Einschmelzmutter** (für Loch Ø 5,7 mm, z. B. M4 × 8 × 6) | 4 | Saugnäpfe | Saugnapf-Dome in der Wanne, von außen |
+| **Saugnapf mit M4-Gewindebolzen** (M4 × 10) | 4 | Box z. B. an Fenster/Fahrzeugscheibe halten | in die M4-Einschmelzmuttern |
+| **Neodym-Scheibenmagnet 10 × 3 mm** *(optional)* | 6 | Box an Metallflächen (Schrank, Fahrzeug) | Magnettaschen im Wannenboden, von innen einkleben |
+
+> [!NOTE]
+> Die Gehäuseschrauben nicht länger als **M3 × 10** wählen: Die Frontplatte ist an den Ecken 3 mm dick, das Loch für die Einschmelzmutter 8 mm tief.
+
+## Lötarbeiten
+
+1. **Akku → Lademodul:** Das Akku-Kabel wird über eine **JST-Steckverbindung** mit den Anschlüssen **B+ / B−** des Lademoduls verbunden (passende JST-Buchse mit Kabel an B+/B− anlöten). Die Belegung von JST-Akkusteckern ist **nicht genormt** – Polarität vor dem Einstecken mit dem Multimeter prüfen!
+2. **Hauptschalter:** Zwei Kabel an die Fahnen des Wippschalters löten. Er sitzt in der **Plus-Leitung** zwischen Ausgang **OUT+** des Lademoduls und den Displays. Die Fahnen sitzen im eingebauten Zustand dicht über dem Boden – die Kabel seitlich anlöten.
+3. **Stromversorgung der Displays:** Vom Schalter bzw. **OUT−** je ein Kabelpaar zu beiden CYDs (5 V an **VIN**, Masse an **GND**, z. B. über das dem CYD beiliegende 4-polige Kabel für die Buchse **P1**).
+4. **Lautsprecher** *(nur falls nötig)*: Haben die Lautsprecher Dupont-Stecker, diese abschneiden und einen **JST-1,25-mm-2-Pin-Stecker** für die Buchse **SPEAK** anlöten. Lautsprecher mit fertigem JST-1,25-Stecker brauchen keine Lötstelle.
+
+> [!IMPORTANT]
+> **Vor dem Anschließen der Displays** den Ausgang des Lademoduls mit dem Poti auf **5,0 V** einstellen und nachmessen. Ab Werk kann das Modul deutlich mehr ausgeben – das zerstört die CYDs.
+
+## Aufbau in Kurzform
+
+1. Teile drucken, Einschmelzmuttern (4 × M3, 4 × M4) einsetzen, Magnete einkleben.
+2. Lademodul in die Nuten der Frontplatte schieben (USB-C zeigt zur Öffnung in der Wanne), Ausgang auf 5,0 V stellen.
+3. Schalter in das Ø-19-mm-Loch der Frontplatte drücken (Kerbe = Verdrehschutz), verdrahten (siehe oben).
+4. Lautsprecher und beide CYDs mit M3 × 6 an die Frontplatte schrauben – **FAT links, FBF rechts** (das FBF sitzt 180° gedreht; die Firmware `fbf` ist dafür schon eingestellt).
+5. Lautsprecher an **SPEAK**, Stromkabel an beide CYDs stecken, Akku anstecken, kurzer Funktionstest.
+6. Stößel von innen in die vier Löcher der Wanne stecken (Bund innen), Frontplatte aufsetzen und mit 4 × M3 × 8 verschrauben.
+
+## Komplette Teileliste (BOM) für die mobile Box
+
+| Teil | Stück | Spezifikation / worauf achten? |
+|------|:-----:|--------------------------------|
+| **ESP32-Display „CYD“ ESP32-2432S028R** | 2 | 2,8″, resistiver Touch; Lochbild 78,5 × 42 mm (Display-Varianten siehe [Einkaufsliste im Haupt-README](../README.md#1-was-brauche-ich-einkaufsliste)) |
+| **Lautsprecher 8 Ω, 5 W** | 2 | Rechteckig ca. **70 × 31 × 17 mm**, Befestigungslöcher Ø 3,3 mm im Abstand **63,8 × 24,3 mm**; Anschluss JST 1,25 mm 2-polig (sonst umlöten) |
+| **USB-C-Lade-/Boostmodul für 1 Li-Ionen-Zelle** | 1 | z. B. PENGLIN-Modul: 1 A Laden über USB-C, Boost per Poti einstellbar (**auf 5,0 V**), max. ca. 5 W, Platine ca. **23,4 × 18,6 mm**. Ein Modul versorgt beide Displays. |
+| **Li-Ionen/LiPo-Akku 3,7 V, ca. 3000 mAh** | 1 | **Mit Schutzschaltung**, flach ca. 65 × 36 × 10 mm, JST-Stecker; Ladeschlussspannung 4,2 V |
+| **JST-Buchse mit Kabel** passend zum Akkustecker | 1 | zum Anlöten an B+/B− des Lademoduls |
+| **Runder Wippschalter (KCD1-Bauform)** | 1 | Einbauloch Ø 19–20 mm mit Verdrehkerbe, mind. 2 A |
+| **Litze** 0,25–0,5 mm² rot/schwarz, Schrumpfschlauch | etwas | für Schalter, Akku und Displays |
+| **JST-1,25-mm-Kabel 4-polig** (für **P1**, liegt dem CYD meist bei) | 2 | Stromversorgung der Displays |
+| **JST-1,25-mm-Stecker 2-polig** *(nur falls Lautsprecher ohne)* | 2 | für die Buchse **SPEAK** |
+| **Schrauben, Muttern, Saugnäpfe, Magnete** | – | siehe [Tabelle oben](#schrauben-muttern--kleinteile) |
+| **Gedruckte Teile** | 1 + 1 + 4 | Frontplatte, Wanne, 4 Stößel – siehe [Dateien](#dateien) |
+| **Filament PETG** | ca. 200 g | |
+
+**Werkzeug:** Lötkolben (auch zum Einsetzen der Einschmelzmuttern), Multimeter, Schraubendreher bzw. Innensechskant, Sekunden- oder 2K-Kleber für die Magnete, kleiner Schraubendreher fürs Poti.
+
+## Lizenz
+
+Die Druckdateien gehören zum FATbox-Projekt und stehen wie der Rest des Repositories unter der [PolyForm Noncommercial License 1.0.0](../LICENSE): Nachdrucken und Ändern für nicht-kommerzielle Zwecke (Feuerwehr, Verein, Schule, Hobby) ist erlaubt; der Verkauf gedruckter Gehäuse oder fertiger Boxen braucht die Erlaubnis des Urhebers.
