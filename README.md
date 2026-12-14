@@ -77,7 +77,7 @@ Du brauchst **keine Programmierkenntnisse** und musst **keine Entwicklungsumgebu
 
 Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Edge** (Windows, macOS oder Linux) direkt per USB-Kabel auf:
 
-1. Öffne die **[FATbox Web-Flasher-Seite](https://lukemaster94.github.io/fatbox/)** *(siehe Hinweis unten, falls die Seite noch nicht erreichbar ist)*.
+1. Öffne die **[FATbox Web-Flasher-Seite](https://lukemaster94.github.io/FATbox/)** *(siehe Hinweis unten, falls die Seite noch nicht erreichbar ist)*.
 2. Schließe das **erste Display** per USB-Datenkabel an den PC an.
 3. Wähle **CYD 1: FAT + Zentrale + Web-UI** sowie die passende **Display-Variante** (`Standard-CYD ILI9341` bei 1× Micro-USB, sonst ggf. `ST7789`).
 4. Klicke auf **Jetzt flashen** und wähle im Browser-Popup den seriellen Port (z. B. `USB-SERIAL CH340` oder `CP2102`).
