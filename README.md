@@ -33,6 +33,9 @@ FATbox bildet eine Brandmeldeanlage realistisch zum Anfassen nach – **ohne Lö
 
 *(Alle Bilder stammen direkt aus dem eingebauten PC-Simulator der aktuellen Version `v1.3.2`.)*
 
+> [!TIP]
+> **Ausbilder-Zeile ausblenden:** Die unterste Zeile am FAT mit WLAN-Name, IP-Adresse und Funkstatus (auf den Bildern oben zu sehen) ist nur für den Ausbilder gedacht. Für eine realistische Übung lässt sie sich ausblenden: in der Ausbilder-Oberfläche im Tab **Live** den Haken **WLAN/Funk-Zeile am FAT** entfernen (oder dauerhaft unter **Konfig → Schnell-Einstellungen** bzw. per `"ausbilderZeile": false` im Konfig-JSON).
+
 ---
 
 ## Inhalt
