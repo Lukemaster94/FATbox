@@ -31,7 +31,7 @@ FATbox bildet eine Brandmeldeanlage realistisch zum Anfassen nach – **ohne Lö
 | **4. Szenarien-Baukasten (ohne Code)** | **5. Protokoll mit Einsatzzeiten** | **6. Vorlagen & eigene Profile** |
 | <img src="docs/img/web_6_baukasten.png" width="245" alt="Szenarien-Baukasten"> | <img src="docs/img/web_4_protokoll.png" width="245" alt="Protokoll-Tab"> | <img src="docs/img/web_5_konfig.png" width="245" alt="Konfig-Tab"> |
 
-*(Alle Bilder stammen direkt aus dem eingebauten PC-Simulator der aktuellen Version `v1.3.1`.)*
+*(Alle Bilder stammen direkt aus dem eingebauten PC-Simulator der aktuellen Version `v1.3.2`.)*
 
 ---
 
@@ -45,7 +45,7 @@ FATbox bildet eine Brandmeldeanlage realistisch zum Anfassen nach – **ohne Lö
 5. [Schnelle Hilfe & häufige Fragen (FAQ)](#5-schnelle-hilfe--häufige-fragen-faq)
 
 **Teil 2 – Für Fortgeschrittene, Bastler & Entwickler**
-6. [Flashen & Anpassen über PlatformIO (8 Varianten)](#6-flashen--anpassen-über-platformio-8-varianten)
+6. [Flashen & Anpassen über PlatformIO (4 Varianten)](#6-flashen--anpassen-über-platformio-4-varianten)
 7. [JSON-Konfigurationsformat & alle 13 Szenario-Aktionen](#7-json-konfigurationsformat--alle-13-szenario-aktionen)
 8. [Unter der Haube: Architektur, Pins, Funkprotokoll & Web-API](#8-unter-der-haube-architektur-pins-funkprotokoll--web-api)
 9. [PC-Simulator, Web-Flasher & Projektstruktur](#9-pc-simulator-web-flasher--projektstruktur)
@@ -79,9 +79,9 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
 
 1. Öffne die **[FATbox Web-Flasher-Seite](https://lukemaster94.github.io/FATbox/)** *(siehe Hinweis unten, falls dein Fork privat ist)*.
 2. Schließe das **erste Display** per USB-Datenkabel an den PC an.
-3. Wähle **CYD 1: FAT + Zentrale + Web-UI**, die passende **Display-Variante** (`Standard-CYD ILI9341` bei 1× Micro-USB, sonst ggf. `ST7789`) und die gewünschte **Einbaulage** (`Normal` ist Standard für das FAT).
+3. Wähle **CYD 1: FAT + Zentrale + Web-UI** sowie die passende **Display-Variante** (`Standard-CYD ILI9341` bei 1× Micro-USB, sonst ggf. `ST7789`).
 4. Klicke auf **Jetzt flashen** und wähle im Browser-Popup den seriellen Port (z. B. `USB-SERIAL CH340` oder `CP2102`).
-5. Schließe danach das **zweite Display** an, wähle **CYD 2: Feuerwehr-Bedienfeld (FBF)** und als Einbaulage je nach Gehäuse (`180° gedreht` für gängige FBF-Gehäuse mit rechts liegender USB-Buchse oder `Normal`) und flashe es ebenfalls.
+5. Schließe danach das **zweite Display** an, wähle **CYD 2: Feuerwehr-Bedienfeld (FBF)** samt Display-Variante und flashe es ebenfalls. *(Standardmäßig startet das FAT normal und das FBF 180° gedreht fürs Gehäuse – bei Bedarf lässt sich die Bildlage direkt beim Start am Display umschalten.)*
 
 <p align="center">
   <img src="docs/img/web_flasher.png" width="660" alt="FATbox Web-Flasher im Browser">
@@ -162,7 +162,7 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
   <img src="docs/img/web_3_bedienung.png" width="235" alt="Kopfleiste mit Ton-Popover und Zentralenstörungen">
 </p>
 
-- **Immer sichtbare Kopfleiste:** Zeigt Objektname, Firmware-Version (z. B. `v1.3.1`), ob das FBF verbunden bzw. aufgeschlossen ist, Uhrzeit und den **1-Tap-Ton-Button** (Alles stumm, FAT-Summer oder FBF-Hupen getrennt stummschalten, gemeinsame Lautstärke 0–100 %).
+- **Immer sichtbare Kopfleiste:** Zeigt Objektname, Firmware-Version (z. B. `v1.3.2`), ob das FBF verbunden bzw. aufgeschlossen ist, Uhrzeit und den **1-Tap-Ton-Button** (Alles stumm, FAT-Summer oder FBF-Hupen getrennt stummschalten, gemeinsame Lautstärke 0–100 %).
 - **Laufendes Szenario (Szenario-Leiste):** Sobald ein Szenario startet, erscheint oben auf allen Tabs eine Steuerleiste mit Fortschrittsbalken, Countdown bis zum nächsten Schritt, **Pause / Weiter**, **Schritt vorziehen** (`⏭ Schritt`) und **Stopp**.
 - **Tab `Live`:**
   - Bedienbarer **FAT-Spiegel** (Tasten `▲`, `▼`, `Anzeigeebene`, `Summer ab`, `Lampentest FAT + FBF`, Haken `WLAN/Funk-Zeile am FAT`).
@@ -225,7 +225,7 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
 | **Web-Flasher findet keinen USB-Port / Verbindung hängt** | Oft wird ein reines **Ladekabel** ohne Datenadern verwendet → anderes USB-Kabel testen. Bleibt der Verbindungsaufbau bei *Connecting…* stehen: die kleine **BOOT**-Taste am CYD gedrückt halten, bis *Installing* startet (unter Windows ggf. einmal CH340/CP2102-USB-Treiber installieren). |
 | **Touch reagiert daneben** | Beim roten Startbildschirm tippen (oder `BOOT`-Taste drücken) → die 2 Kreuze neu kalibrieren. |
 | **Farben sind verdreht (weißer Hintergrund, grün/rot vertauscht)** | Ebenfalls beim Startbild tippen → kalibrieren → beim anschließenden Farbtest auf **NEIN** tippen (wird dauerhaft gespeichert). |
-| **Display-Bild steht auf dem Kopf** | Beim roten Startbild berühren (oder `BOOT`-Taste drücken) → Kalibrierung & Farbtest bestätigen → bei „Bildlage“ auf **DREHEN (180 Grad)** und dann **JA** tippen (dauerhaft gespeichert, **kein** Neu-Flashen nötig). Alternativ direkt beim Flashen im [Web-Flasher](tools/flasher/index.html) die passende Einbaulage wählen. |
+| **Display-Bild steht auf dem Kopf** | Beim roten Startbild berühren (oder `BOOT`-Taste drücken) → Kalibrierung & Farbtest bestätigen → bei „Bildlage“ auf **DREHEN (180 Grad)** und dann **JA** tippen (dauerhaft gespeichert, **kein** Neu-Flashen nötig). |
 | **Bild komplett gestört / Streifen / halbes Bild** | Es ist ein neueres **CYD2USB** mit ST7789-Display → im Web-Flasher auf **`ST7789 (meist CYD2USB)`** umstellen (`fat_st7789` / `fbf_st7789`). |
 | **FBF zeigt „Warte auf BMZ K6“ / „KEINE BMZ“** | Läuft das FAT? Haben beide Displays Standard-Kanal/Netz-ID (wurde eins ggf. früher mit geänderten Flags gebaut)? |
 | **Handy lädt die Ausbilder-Seite nicht** | Bei verbundenem WLAN `FATbox-XXXX` kurz die **mobilen Daten** am Smartphone ausschalten und `http://192.168.4.1` direkt im Browser öffnen. |
@@ -238,7 +238,7 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
 
 # Teil 2 – Für Fortgeschrittene, Bastler & Entwickler
 
-## 6. Flashen & Anpassen über PlatformIO (8 Varianten)
+## 6. Flashen & Anpassen über PlatformIO (4 Varianten)
 
 Voraussetzung: [VS Code](https://code.visualstudio.com/) mit **PlatformIO IDE** oder die PlatformIO-CLI (`pio`).
 
@@ -251,18 +251,16 @@ pio run -e fbf -t upload
 pio device monitor -e fat
 ```
 
-### Alle 8 definierten Build-Umgebungen (`platformio.ini`)
+### Die 4 Build-Umgebungen (`platformio.ini`)
 
-| Umgebung | Rolle | Display-Treiber | Einbaulage (`FATBOX_ROTATION`) | Einsatzfall |
-|----------|-------|-----------------|--------------------------------|-------------|
+| Umgebung | Rolle | Display-Treiber | Standard-Bildlage (`FATBOX_ROTATION`) | Einsatzfall |
+|----------|-------|-----------------|------------------------------------------|-------------|
 | `fat` | FAT + Zentrale | `ILI9341` | `1` (Normal) | Standard-CYD (1× Micro-USB) |
-| `fat_rot` | FAT + Zentrale | `ILI9341` | `3` (180° gedreht) | FAT kopfüber eingebaut |
 | `fat_st7789` | FAT + Zentrale | `ST7789` + Invertierung | `1` (Normal) | CYD2USB mit ST7789 |
-| `fat_st7789_rot` | FAT + Zentrale | `ST7789` + Invertierung | `3` (180° gedreht) | CYD2USB kopfüber |
-| `fbf` | FBF | `ILI9341` | `3` (180° gedreht) | Standard-FBF im Gehäuse |
-| `fbf_norm` | FBF | `ILI9341` | `1` (Normal) | FBF ohne/anderes Gehäuse |
-| `fbf_st7789` | FBF | `ST7789` + Invertierung | `3` (180° gedreht) | CYD2USB-FBF im Gehäuse |
-| `fbf_st7789_norm` | FBF | `ST7789` + Invertierung | `1` (Normal) | CYD2USB-FBF normal |
+| `fbf` | FBF | `ILI9341` | `3` (180° gedreht) | Standard-CYD (1× Micro-USB), passend fürs FBF-Gehäuse |
+| `fbf_st7789` | FBF | `ST7789` + Invertierung | `3` (180° gedreht) | CYD2USB mit ST7789 |
+
+*(Jede Umgebung lässt sich nach dem Flashen über das Start-Kalibriermenü dauerhaft auf `Normal` ↔ `180° gedreht` umschalten.)*
 
 ### Mehrere FATboxen im selben Raum & nützliche Compile-Flags
 
@@ -398,7 +396,7 @@ Alle Funkpakete tragen einen 9-Byte-Header (`Proto::Header`: `magic = 0x42544146
 - **`PKT_HELLO` (`HelloPkt`, FBF → FAT):** Lebenszeichen alle `500 ms` inkl. Schlüsselstellung (`aufgeschlossen`); Verbindung gilt nach `4000 ms` ohne Empfang als verloren.
 
 **Wichtig bei Updates (`FATBOX_VERSION` vs. `Proto::VERSION`):**
-- `FATBOX_VERSION` (`"1.3.1"`) ist die Firmware-Version für Startbildschirm, Web-Header, Crash-Bericht und Web-Flasher.
+- `FATBOX_VERSION` (`"1.3.2"`) ist die Firmware-Version für Startbildschirm, Web-Header, Crash-Bericht und Web-Flasher.
 - `Proto::VERSION` (`2`) wird nur hochgezählt, wenn sich das binäre ESP-NOW-Paketlayout ändert – solange es bei `2` bleibt, arbeiten FAT und FBF aus unterschiedlichen 1.2/1.3-Ständen kompatibel zusammen.
 
 </details>
@@ -439,18 +437,18 @@ tools/sim/build.sh            # erzeugt PPM/PNG + prüft Web-UI nach docs/img
 ### Web-Flasher lokal bauen & GitHub Pages aktivieren
 
 ```bash
-# Alle 8 Varianten bauen und statische Web-Flasher-Seite (ESP Web Tools) erzeugen
-pio run -e fat -e fat_rot -e fbf -e fbf_norm -e fat_st7789 -e fat_st7789_rot -e fbf_st7789 -e fbf_st7789_norm
+# Alle 4 Varianten bauen und statische Web-Flasher-Seite (ESP Web Tools) erzeugen
+pio run -e fat -e fbf -e fat_st7789 -e fbf_st7789
 python3 tools/flasher/build_flasher.py dist/flasher
 python3 -m http.server 8000 --directory dist/flasher   # im Browser: http://localhost:8000
 ```
 
-In GitHub Actions baut [`.github/workflows/ci.yml`](.github/workflows/ci.yml) bei jedem Push auf `main` automatisch den Simulator, alle 8 Firmware-Varianten sowie das Web-Flasher-Paket (Artefakt `fatbox-webflasher`), und veröffentlicht es bei aktiviertem GitHub Pages automatisch.
+In GitHub Actions baut [`.github/workflows/ci.yml`](.github/workflows/ci.yml) bei jedem Push auf `main` automatisch den Simulator, alle 4 Firmware-Varianten sowie das Web-Flasher-Paket (Artefakt `fatbox-webflasher`), und veröffentlicht es bei aktiviertem GitHub Pages automatisch.
 
 ### Projektstruktur
 
 ```text
-platformio.ini        8 Build-Umgebungen (FAT/FBF × ILI9341/ST7789 × Normal/180°)
+platformio.ini        4 Build-Umgebungen (FAT/FBF × ILI9341/ST7789)
 src/common/           Gemeinsamer Code: Pins, ESP-NOW-Protokoll, Display/Touch, Ton, RGB-LED
 src/fat/main.cpp      FAT-Anzeige nach DIN 14662, Funk zur FBF, WLAN-Access-Point
 src/fat/bmz.*         Simulierte BMZ: Melder, Tag/Nacht, Szenarien, Protokoll, Vorlagen/Profile
@@ -467,6 +465,10 @@ docs/img/             Alle aktuellen Hardware- und Smartphone-Screenshots
 
 ## 10. Versionshistorie & Lizenz
 
+### Neu in 1.3.2
+
+- **Aufgeräumt auf 4 Firmware-Varianten:** Die 4 doppelten Drehungs-Builds (`fat_rot`, `fbf_norm`, `fat_st7789_rot`, `fbf_st7789_norm`) entfernt – im Web-Flasher und in `platformio.ini` gibt es nur noch `fat`, `fbf`, `fat_st7789` und `fbf_st7789`, weil sich die Bildlage direkt am Display umstellen lässt.
+
 ### Neu in 1.3.1
 
 - **Bildlage-Auswahl direkt am Display:** Im Start-/Kalibriermenü folgt nach den Touch-Kreuzen und dem Farbtest nun direkt die Frage zur **Bildlage** (*JA* / *DREHEN 180 Grad*). Die Drehung wird mitsamt gespiegelter Touch-Kalibrierung dauerhaft im NVS (`rot`) gespeichert – kein Neu-Flashen nötig.
@@ -479,7 +481,7 @@ docs/img/             Alle aktuellen Hardware- und Smartphone-Screenshots
 - **Vorlagen & eigene Profile:** 4 eingebaute Objekte (*Grundschule*, *Pflegeheim*, *Logistik*, *Hotel*) sowie bis zu 6 eigene speicherbare Profile im Flash (`LittleFS`).
 - **Tag-/Nachtbetrieb:** konfigurierbare `erkundungszeit` unter `einstellungen` (`0` = Nachtbetrieb/sofort, sonst Erkundungs-Countdown bis zur ÜE mit sofortiger Übersteuerung bei `HFM`, `LA` und Folgemeldungen).
 - **Nachbesprechung:** automatische relative Einsatzzeiten (`+mm:ss` ab Erstmeldung) im Protokoll und Text-Export.
-- **Hardware & Browser-Web-Flasher:** 180°-Einbaulage (`FATBOX_ROTATION`) und automatischer Web-Flasher-Build (`tools/flasher/`) für alle 8 Hardware-/Rotations-Varianten in GitHub Actions.
+- **Hardware & Browser-Web-Flasher:** 180°-Einbaulage (`FATBOX_ROTATION`) und automatischer Web-Flasher-Build (`tools/flasher/`) für alle Hardware-Varianten in GitHub Actions.
 - **Ton & Anzeige:** leiserer Tastenklick, 20-kHz-Backlight-PWM und flackerfreie Tasten-Darstellung beim Betätigen.
 - **Funkprotokoll bleibt Version 2:** Ein FBF mit v1.2.0 bleibt funkkompatibel; für die neue Versionsanzeige im Startbild einfach beide Geräte neu flashen.
 

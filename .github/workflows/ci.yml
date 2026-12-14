@@ -38,10 +38,10 @@ jobs:
           key: pio-${{ hashFiles('platformio.ini') }}
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Alle 8 Firmware-Varianten bauen
+      - name: Alle 4 Firmware-Varianten bauen
         run: |
           pip install platformio
-          pio run -e fat -e fat_rot -e fbf -e fbf_norm -e fat_st7789 -e fat_st7789_rot -e fbf_st7789 -e fbf_st7789_norm
+          pio run -e fat -e fbf -e fat_st7789 -e fbf_st7789
       - name: Web-Flasher-Paket erzeugen
         run: python3 tools/flasher/build_flasher.py dist/flasher
       - name: Prüfen ob GitHub Pages aktiviert ist

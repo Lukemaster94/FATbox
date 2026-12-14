@@ -23,7 +23,7 @@ const VERSION = verMatch ? verMatch[1] : '1.3.0';
 const FLASHER = fs.readFileSync(path.join(ROOT, 'tools', 'flasher', 'index.html'));
 const INFO = JSON.stringify({
   version: VERSION,
-  envs: ['fat', 'fat_rot', 'fbf', 'fbf_norm', 'fat_st7789', 'fat_st7789_rot', 'fbf_st7789', 'fbf_st7789_norm'],
+  envs: ['fat', 'fbf', 'fat_st7789', 'fbf_st7789'],
 });
 const STATE = fs.readFileSync(path.join(SIM, 'state.json'));
 const CONFIG = fs.readFileSync(path.join(SIM, 'config.json'));

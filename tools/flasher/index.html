@@ -55,7 +55,7 @@ esp-web-install-button:not(:defined) [slot=unsupported],esp-web-install-button:n
     </div>
 
     <h2>2. Display-Variante</h2>
-    <div class="opts" id="gDisp">
+    <div class="opts" id="gDisp" style="margin-bottom:0">
       <button class="opt act" data-v="ili" onclick="setOpt('disp','ili')">
         <b>Standard-CYD (ILI9341)</b>
         <small>ESP32-2432S028R mit 1× Micro-USB-Buchse</small>
@@ -65,23 +65,10 @@ esp-web-install-button:not(:defined) [slot=unsupported],esp-web-install-button:n
         <small>Wenn das Bild gestört oder farbinvertiert war</small>
       </button>
     </div>
-
-    <h2>3. Einbaulage</h2>
-    <div class="opts" id="gRot" style="margin-bottom:0">
-      <button class="opt act" data-v="norm" onclick="setOpt('rot','norm')">
-        <b>Normal (Lage 1)</b>
-        <small>Standard für das FAT (USB rechts/unten je nach Board)</small>
-      </button>
-      <button class="opt" data-v="rot" onclick="setOpt('rot','rot')">
-        <b>180° gedreht (Lage 3)</b>
-        <small>Standard für das FBF im Gehäuse</small>
-      </button>
-    </div>
-    <p class="dim" style="margin:8px 0 0">Lässt sich später auch jederzeit ohne Neu-Flashen direkt am Display ändern (beim Startbild berühren → Kalibrierung/Farbtest → <b>Bildlage</b>).</p>
   </div>
 
   <div class="card">
-    <h2>4. Per USB flashen</h2>
+    <h2>3. Per USB flashen</h2>
     <div class="summary">
       <div>
         <div style="font-weight:700" id="envTitle">fat</div>
@@ -95,7 +82,8 @@ esp-web-install-button:not(:defined) [slot=unsupported],esp-web-install-button:n
       </esp-web-install-button>
     </div>
     <p class="dim" style="margin:10px 0 0">
-      <b>Tipp bei Updates:</b> Lasse den Haken <i>„Erase device / Gerät löschen“</i> beim Dialog <b>aus</b> – dann bleiben deine Touch-Kalibrierung, WLAN-Zugangsdaten und gespeicherten Objekte/Profile erhalten. Bei einem fabrikneuen Board empfiehlt sich einmaliges Löschen.
+      <b>Bild steht auf dem Kopf?</b> Lässt sich direkt am Display ohne Neu-Flashen umschalten (beim Startbild berühren → Kalibrierung/Farbtest → <b>Bildlage DREHEN</b>; Standard: FAT normal, FBF 180° für Gehäuse).<br>
+      <b>Tipp bei Updates:</b> Lasse den Haken <i>„Erase device / Gerät löschen“</i> beim Dialog <b>aus</b> – dann bleiben Touch-Kalibrierung, Bildlage, WLAN und gespeicherte Objekte erhalten. Bei einem fabrikneuen Board empfiehlt sich einmaliges Löschen.
     </p>
   </div>
 
@@ -110,30 +98,17 @@ esp-web-install-button:not(:defined) [slot=unsupported],esp-web-install-button:n
   </div>
 </main>
 <script>
-const S={rolle:'fat',disp:'ili',rot:'norm'};
+const S={rolle:'fat',disp:'ili'};
 let avail=null;
-function envName(){
-  if(S.rolle==='fat'&&S.disp==='ili'&&S.rot==='norm')return 'fat';
-  if(S.rolle==='fat'&&S.disp==='ili'&&S.rot==='rot')return 'fat_rot';
-  if(S.rolle==='fat'&&S.disp==='st7789'&&S.rot==='norm')return 'fat_st7789';
-  if(S.rolle==='fat'&&S.disp==='st7789'&&S.rot==='rot')return 'fat_st7789_rot';
-  if(S.rolle==='fbf'&&S.disp==='ili'&&S.rot==='rot')return 'fbf';
-  if(S.rolle==='fbf'&&S.disp==='ili'&&S.rot==='norm')return 'fbf_norm';
-  if(S.rolle==='fbf'&&S.disp==='st7789'&&S.rot==='rot')return 'fbf_st7789';
-  return 'fbf_st7789_norm';
-}
+function envName(){return S.rolle+(S.disp==='st7789'?'_st7789':'');}
 const TITLES={
-  fat:'FAT + Zentrale (ILI9341, Normal)',
-  fat_rot:'FAT + Zentrale (ILI9341, 180° gedreht)',
-  fbf:'FBF – Bedienfeld (ILI9341, 180° gedreht)',
-  fbf_norm:'FBF – Bedienfeld (ILI9341, Normal)',
-  fat_st7789:'FAT + Zentrale (ST7789, Normal)',
-  fat_st7789_rot:'FAT + Zentrale (ST7789, 180° gedreht)',
-  fbf_st7789:'FBF – Bedienfeld (ST7789, 180° gedreht)',
-  fbf_st7789_norm:'FBF – Bedienfeld (ST7789, Normal)'
+  fat:'FAT + Zentrale (ILI9341)',
+  fbf:'FBF – Bedienfeld (ILI9341)',
+  fat_st7789:'FAT + Zentrale (ST7789)',
+  fbf_st7789:'FBF – Bedienfeld (ST7789)'
 };
 function sync(){
-  [['gRolle',S.rolle],['gDisp',S.disp],['gRot',S.rot]].forEach(([id,val])=>{
+  [['gRolle',S.rolle],['gDisp',S.disp]].forEach(([id,val])=>{
     document.querySelectorAll('#'+id+' .opt').forEach(b=>b.classList.toggle('act',b.dataset.v===val));
   });
   const e=envName();
@@ -142,11 +117,7 @@ function sync(){
   document.getElementById('inst').setAttribute('manifest','manifests/'+e+'.json');
   document.getElementById('dlBin').setAttribute('href','fw/'+e+'/firmware.bin');
 }
-function setOpt(k,v){
-  S[k]=v;
-  if(k==='rolle')S.rot=(v==='fbf'?'rot':'norm');
-  sync();
-}
+function setOpt(k,v){S[k]=v;sync();}
 if(!('serial' in navigator))document.getElementById('noSerial').classList.remove('hide');
 fetch('manifests/info.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j)return;

@@ -11,14 +11,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, "dist", "flasher")
 
 ENVS = [
-    ("fat", "FATbox – FAT + Zentrale (ILI9341, Normal)"),
-    ("fat_rot", "FATbox – FAT + Zentrale (ILI9341, 180° gedreht)"),
-    ("fbf", "FATbox – Feuerwehr-Bedienfeld FBF (ILI9341, 180° gedreht)"),
-    ("fbf_norm", "FATbox – Feuerwehr-Bedienfeld FBF (ILI9341, Normal)"),
-    ("fat_st7789", "FATbox – FAT + Zentrale (ST7789, Normal)"),
-    ("fat_st7789_rot", "FATbox – FAT + Zentrale (ST7789, 180° gedreht)"),
-    ("fbf_st7789", "FATbox – Feuerwehr-Bedienfeld FBF (ST7789, 180° gedreht)"),
-    ("fbf_st7789_norm", "FATbox – Feuerwehr-Bedienfeld FBF (ST7789, Normal)"),
+    ("fat", "FATbox – FAT + Zentrale (ILI9341)"),
+    ("fbf", "FATbox – Feuerwehr-Bedienfeld FBF (ILI9341)"),
+    ("fat_st7789", "FATbox – FAT + Zentrale (ST7789)"),
+    ("fbf_st7789", "FATbox – Feuerwehr-Bedienfeld FBF (ST7789)"),
 ]
 
 

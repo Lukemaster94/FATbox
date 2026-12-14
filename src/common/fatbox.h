@@ -26,7 +26,7 @@
 #define SCREEN_W        320
 #define SCREEN_H        240
 
-#define FATBOX_VERSION  "1.3.1"
+#define FATBOX_VERSION  "1.3.2"
 
 // Funkkanal (muss mit dem WLAN-AP der Zentrale übereinstimmen) und
 // Netz-ID, damit mehrere FATboxen im selben Raum sich nicht stören.
