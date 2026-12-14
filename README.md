@@ -33,6 +33,9 @@ FATbox bildet eine Brandmeldeanlage realistisch zum Anfassen nach – **ohne Lö
 
 *(Alle Bilder stammen direkt aus dem eingebauten PC-Simulator der aktuellen Version `v1.3.2`.)*
 
+> [!TIP]
+> **Ausbilder-Zeile ausblenden:** Die unterste Zeile am FAT mit WLAN-Name, IP-Adresse und Funkstatus (auf den Bildern oben zu sehen) ist nur für den Ausbilder gedacht. Für eine realistische Übung lässt sie sich ausblenden: in der Ausbilder-Oberfläche im Tab **Live** den Haken **WLAN/Funk-Zeile am FAT** entfernen (oder dauerhaft unter **Konfig → Schnell-Einstellungen** bzw. per `"ausbilderZeile": false` im Konfig-JSON).
+
 ---
 
 ## Inhalt
@@ -77,7 +80,7 @@ Du brauchst **keine Programmierkenntnisse** und musst **keine Entwicklungsumgebu
 
 Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Edge** (Windows, macOS oder Linux) direkt per USB-Kabel auf:
 
-1. Öffne die **[FATbox Web-Flasher-Seite](https://lukemaster94.github.io/fatbox/)** *(siehe Hinweis unten, falls die Seite noch nicht erreichbar ist)*.
+1. Öffne die **[FATbox Web-Flasher-Seite](https://lukemaster94.github.io/FATbox/)** *(siehe Hinweis unten, falls die Seite noch nicht erreichbar ist)*.
 2. Schließe das **erste Display** per USB-Datenkabel an den PC an.
 3. Wähle **CYD 1: FAT + Zentrale + Web-UI** sowie die passende **Display-Variante** (`Standard-CYD ILI9341` bei 1× Micro-USB, sonst ggf. `ST7789`).
 4. Klicke auf **Jetzt flashen** und wähle im Browser-Popup den seriellen Port (z. B. `USB-SERIAL CH340` oder `CP2102`).
