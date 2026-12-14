@@ -466,7 +466,7 @@ Die Firmware-Version kommt aus dem **Git-Tag**: `tools/pio_version.py` setzt `FA
 **Neues Release in 3 Schritten:**
 1. `FATBOX_VERSION` in `src/common/fatbox.h` hochsetzen und im README einen Abschnitt `### Neu in <Version>` ergänzen (daraus entstehen die Release Notes).
 2. Auf `main` zusammenführen.
-3. Tag setzen und pushen: `git tag v1.4.1 && git push origin v1.4.1` – oder auf GitHub unter *Releases → Draft a new release* einen neuen Tag anlegen.
+3. Tag setzen und pushen: `git tag v1.4.1 && git push origin v1.4.1` – oder auf GitHub unter *Releases → Draft a new release* den neuen Tag `v1.4.1` (Ziel `main`) eintippen und *Publish release* klicken. Dateien und Release Notes ergänzt der Workflow nach ein paar Minuten selbst.
 
 Der Workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) prüft, dass Tag und `fatbox.h` übereinstimmen, baut alle 4 Varianten und legt das Release mit fertigen Komplett-Binaries (ab `0x0` flashbar), den Druckdateien als ZIP und `SHA256SUMS.txt` an.
 

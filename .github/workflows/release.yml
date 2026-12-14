@@ -2,9 +2,18 @@ name: Release
 # Wird durch einen Git-Tag wie "v1.4.0" ausgelöst: baut alle Firmware-Varianten,
 # erzeugt fertige Komplett-Binaries und ein ZIP mit den Druckdateien und legt
 # daraus ein GitHub-Release mit den Release Notes aus dem README an.
+# Geht auf zwei Wegen: Tag per git pushen, oder auf GitHub unter Releases ein
+# neues Release mit neuem Tag veröffentlichen (dann ergänzt der Workflow
+# Dateien und Release Notes im vorhandenen Release).
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -58,5 +67,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.ver.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/release/* \
-            --verify-tag --title "FATbox $V" --notes-file release_notes.md
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/release/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "FATbox $V" --notes-file release_notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" dist/release/* \
+              --verify-tag --title "FATbox $V" --notes-file release_notes.md
+          fi
