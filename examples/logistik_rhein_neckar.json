@@ -2,25 +2,41 @@
   "objekt": "Rhein-Neckar Logistik GmbH",
   "adresse": "Industriestr. 24, 12345 Musterstadt",
   "wlan": { "ssid": "", "passwort": "feuerwehr112" },
-  "einstellungen": { "lautstaerke": 60, "fbfSchluessel": true },
+  "einstellungen": { "lautstaerke": 60, "fbfSchluessel": true, "erkundungszeit": 180 },
   "gruppen": [
-    {"mg": 10, "text": "Halle 1 Kommission.", "typ": "RM", "lk": 10, "melder": ["Packtische Nord", "Packtische Süd", "Förderband Antrieb", "Kartonagenlager"]},
-    {"mg": 11, "text": "Halle 1 Laderampen", "typ": "WM", "lk": 11, "melder": ["Tor 1-2 Wareneing.", "Tor 3-4 Warenausg.", "Tor 5-6 Tiefkühl", "Überladebrücke 4"]},
-    {"mg": 12, "text": "Halle 2 Hochregal", "typ": "RM", "lk": 12, "melder": ["Gasse A Regal 1-10", "Gasse B Regal 1-10", "Gasse C Regal 1-10", "Querförderer Ost"]},
-    {"mg": 13, "text": "Sprinkler Halle 2", "typ": "LA", "lk": 13, "melder": ["Alarmventil Gr. A", "Alarmventil Gr. B", "Strömungswächter O"]},
-    {"mg": 14, "text": "Stapler-Ladestation", "typ": "WM", "lk": 14, "melder": ["Ladeplatz Stapler 1", "Ladeplatz Stapler 2", "Li-Ion Ladeschrank", "Trafo Ladegeräte"]},
-    {"mg": 15, "text": "Gefahrstofflager", "typ": "FM", "lk": 15, "melder": ["Aerosole Käfig", "Lösemittel Wanne", "Abfüllplatz"]},
-    {"mg": 16, "text": "Serverraum Gaslösch.", "typ": "LA", "lk": 16, "melder": ["Vorwarnung Rack A", "Flutung Argon/N2"]},
-    {"mg": 17, "text": "Verwaltung / Dispo", "typ": "RM", "lk": 17, "melder": ["Großraumbüro Dispo", "Fahrer-Anmeldung", "Sozialraum / Küche", "Archiv"]},
-    {"mg": 31, "text": "HFM Hallentore", "typ": "HFM", "lk": 31, "melder": ["HFM Pforte / Waage", "HFM Tor 1 Nord", "HFM Tor 6 Süd", "HFM Staplerhalle"]}
+    {"mg": 1, "text": "Verwaltung EG", "typ": "RM", "lk": 1, "melder": ["Empfang / Pforte", "Fahrer-Anmeldung", "Großraumbüro Dispo", "Sozialraum / Küche", "Besprechung EG"]},
+    {"mg": 2, "text": "Verwaltung 1.OG", "typ": "RM", "lk": 2, "melder": ["Büro Geschäftsl.", "Großraumbüro Eink.", "Buchhaltung", "Archiv", "Teeküche 1.OG"]},
+    {"mg": 3, "text": "Serverraum", "typ": "RM", "lk": 3, "melder": ["Raum Rack A/B", "Raum Rack C/D", "USV-Raum"]},
+    {"mg": 4, "text": "Serverraum Doppelb.", "typ": "RM", "lk": 4, "melder": ["DB Rack A/B", "DB Rack C/D"]},
+    {"mg": 5, "text": "Gaslöschanl. Server", "typ": "LA", "lk": 5, "melder": ["Vorwarnung", "Flutung Argon"]},
+    {"mg": 6, "text": "Kantine", "typ": "WM", "lk": 6, "melder": ["Küche Herd/Fritteuse", "Spülküche", "Speiseraum", "Getränkelager"]},
+    {"mg": 10, "text": "Halle 1 Kommission.", "typ": "RM", "lk": 10, "melder": ["Packtische Nord", "Packtische Süd", "Förderband Antrieb", "Kartonagenlager", "Retourenbereich"]},
+    {"mg": 11, "text": "Halle 1 Laderampen", "typ": "WM", "lk": 11, "melder": ["Tor 1-2 Wareneing.", "Tor 3-4 Warenausg.", "Tor 5-6 Tiefkühl", "Überladebrücke 4", "Leergutlager"]},
+    {"mg": 12, "text": "Halle 2 Hochregal A", "typ": "RM", "lk": 12, "melder": ["Gasse A Regal 1-10", "Gasse A Regal 11-20", "Gasse A Regal 21-30"]},
+    {"mg": 13, "text": "Halle 2 Hochregal B", "typ": "RM", "lk": 13, "melder": ["Gasse B Regal 1-10", "Gasse B Regal 11-20", "Gasse B Regal 21-30"]},
+    {"mg": 14, "text": "Halle 2 Hochregal C", "typ": "RM", "lk": 14, "melder": ["Gasse C Regal 1-10", "Gasse C Regal 11-20", "Gasse C Regal 21-30"]},
+    {"mg": 15, "text": "Halle 2 Dach LiSchr.", "typ": "RM", "lk": 15, "melder": ["Lichtschranke Nord", "Lichtschranke Mitte", "Lichtschranke Süd"]},
+    {"mg": 16, "text": "Halle 2 Querförderer", "typ": "RM", "lk": 16, "melder": ["Querförderer Ost", "Querförderer West", "Regalbedienger. 1", "Regalbedienger. 2"]},
+    {"mg": 17, "text": "Tiefkühllager -24°C", "typ": "RM", "lk": 17, "melder": ["Ansaugsystem TK 1", "Ansaugsystem TK 2", "Schleuse TK"]},
+    {"mg": 18, "text": "Stapler-Ladestation", "typ": "WM", "lk": 18, "melder": ["Ladeplatz Stapler 1", "Ladeplatz Stapler 2", "Li-Ion Ladeschrank", "Trafo Ladegeräte"]},
+    {"mg": 19, "text": "Gefahrstofflager", "typ": "FM", "lk": 19, "melder": ["Aerosole Käfig", "Lösemittel Wanne", "Abfüllplatz"]},
+    {"mg": 20, "text": "Werkstatt", "typ": "WM", "lk": 20, "melder": ["Kfz-Werkstatt", "Schweißplatz", "Reifenlager", "Ölraum"]},
+    {"mg": 21, "text": "Trafostation", "typ": "RM", "lk": 21, "melder": ["Trafo 1", "Trafo 2", "Mittelspannung", "NSHV"]},
+    {"mg": 22, "text": "Sprinklerzentrale", "typ": "SO", "lk": 22, "melder": ["Störung Pumpe", "Wassermangel Tank"]},
+    {"mg": 25, "text": "Sprinkler Gr. A", "typ": "LA", "lk": 25, "melder": ["Alarmventil Gr. A", "Strömungsw. Gr. A"]},
+    {"mg": 26, "text": "Sprinkler Gr. B", "typ": "LA", "lk": 26, "melder": ["Alarmventil Gr. B", "Strömungsw. Gr. B"]},
+    {"mg": 27, "text": "Sprinkler Gr. C", "typ": "LA", "lk": 27, "melder": ["Alarmventil Gr. C", "Strömungsw. Gr. C"]},
+    {"mg": 31, "text": "HFM Hallen", "typ": "HFM", "lk": 31, "melder": ["HFM Pforte / Waage", "HFM Tor 1 Nord", "HFM Tor 6 Süd", "HFM Staplerhalle", "HFM Hochregal Nord", "HFM Hochregal Süd"]},
+    {"mg": 32, "text": "HFM Verwaltung", "typ": "HFM", "lk": 32, "melder": ["HFM Eingang Verw.", "HFM Treppe EG", "HFM Treppe 1.OG", "HFM Kantine"]},
+    {"mg": 33, "text": "HFM Technik", "typ": "HFM", "lk": 33, "melder": ["HFM Werkstatt", "HFM Gefahrstofflag.", "HFM Trafostation"]}
   ],
   "szenarien": [
     { "name": "Staplerbrand mit Sprinklerauslösung",
       "beschreibung": "Thermal-Runaway im Li-Ion-Ladeschrank, Rauch breitet sich ins Hochregal aus, Sprinkler Gr. A löst aus.",
       "schritte": [
-        {"t": 0, "aktion": "alarm", "mg": 14, "m": 3},
+        {"t": 0, "aktion": "alarm", "mg": 18, "m": 3},
         {"t": 40, "aktion": "alarm", "mg": 12, "m": 1},
-        {"t": 80, "aktion": "loeschanlage", "mg": 13, "m": 1}
+        {"t": 80, "aktion": "loeschanlage", "mg": 25, "m": 1}
       ] },
     { "name": "LKW-Abgase Laderampe (Täuschung)",
       "beschreibung": "Wärmestau / Abgase am Tor 3-4 Warenausgang. Nach Erkundung rückstellbar.",
@@ -28,25 +44,69 @@
         {"t": 0, "aktion": "alarm", "mg": 11, "m": 2, "bleibt": false}
       ] },
     { "name": "Gaslöschanlage Serverraum",
-      "beschreibung": "Brand in der Dispo, kurz darauf Auslösung der Argon/N2-Löschanlage im Serverraum mit Klima-Störung.",
+      "beschreibung": "Rauch im Doppelboden, dann im Serverraum. Vorwarnung und Flutung der Argon-Löschanlage, dazu Störung der Klimatisierung.",
       "schritte": [
-        {"t": 0, "aktion": "alarm", "mg": 17, "m": 1},
-        {"t": 25, "aktion": "loeschanlage", "mg": 16, "m": 2},
-        {"t": 30, "aktion": "systemstoerung", "text": "Störung Klima EDV"}
+        {"t": 0, "aktion": "alarm", "mg": 4, "m": 1},
+        {"t": 20, "aktion": "alarm", "mg": 3, "m": 1},
+        {"t": 25, "aktion": "loeschanlage", "mg": 5, "m": 1},
+        {"t": 55, "aktion": "loeschanlage", "mg": 5, "m": 2},
+        {"t": 60, "aktion": "systemstoerung", "text": "Störung Klima EDV"}
       ] },
     { "name": "Gefahrstofflager Flammenmelder",
-      "beschreibung": "Flammenmelder an der Lösemittel-Wanne schlägt an, Mitarbeiter drückt HFM in der Staplerhalle.",
+      "beschreibung": "Flammenmelder an der Lösemittel-Wanne schlägt an, Mitarbeiter drückt den HFM am Gefahrstofflager.",
       "schritte": [
-        {"t": 0, "aktion": "alarm", "mg": 15, "m": 2},
-        {"t": 20, "aktion": "alarm", "mg": 31, "m": 4}
+        {"t": 0, "aktion": "alarm", "mg": 19, "m": 2},
+        {"t": 20, "aktion": "alarm", "mg": 33, "m": 2}
       ] },
     { "name": "Abgeschaltete Gruppe & Folgebrand",
-      "beschreibung": "MG 10 abgeschaltet, Störung in MG 12. Auslösung in MG 10 wird ignoriert, Wärmemelder Ladestation löst aus.",
+      "beschreibung": "MG 10 abgeschaltet, Störung in MG 13. Auslösung in MG 10 wird ignoriert, Wärmemelder Ladestation löst aus.",
       "schritte": [
         {"t": 0, "aktion": "abschalten", "mg": 10},
-        {"t": 5, "aktion": "stoerung", "mg": 12},
+        {"t": 5, "aktion": "stoerung", "mg": 13},
         {"t": 20, "aktion": "alarm", "mg": 10, "m": 3},
-        {"t": 35, "aktion": "alarm", "mg": 14, "m": 1}
+        {"t": 35, "aktion": "alarm", "mg": 18, "m": 1}
+      ] },
+    { "name": "Ansaugsystem vereist, danach Brand",
+      "beschreibung": "Störung im Tiefkühllager (Ansaugrohr vereist). Später Brand an der Schleuse und Rauch an den Toren 5-6.",
+      "schritte": [
+        {"t": 0, "aktion": "stoerung", "mg": 17},
+        {"t": 60, "aktion": "alarm", "mg": 17, "m": 3},
+        {"t": 100, "aktion": "alarm", "mg": 11, "m": 3}
+      ] },
+    { "name": "Großbrand Hochregal Gasse C",
+      "beschreibung": "Brand in Gasse C, Lichtschranke im Dach spricht an, zwei Sprinklergruppen lösen aus. Später meldet die Sprinklerzentrale Wassermangel (Störung).",
+      "schritte": [
+        {"t": 0, "aktion": "alarm", "mg": 14, "m": 2},
+        {"t": 30, "aktion": "alarm", "mg": 15, "m": 3},
+        {"t": 60, "aktion": "loeschanlage", "mg": 27, "m": 1},
+        {"t": 110, "aktion": "loeschanlage", "mg": 26, "m": 1},
+        {"t": 130, "aktion": "alarm", "mg": 31, "m": 6},
+        {"t": 240, "aktion": "stoerung", "mg": 22}
+      ] },
+    { "name": "Schweißarbeiten Werkstatt (vergessen)",
+      "beschreibung": "Für Schweißarbeiten sollte die Werkstatt abgeschaltet werden, wurde aber vergessen. Wärmemelder am Schweißplatz löst aus.",
+      "schritte": [
+        {"t": 0, "aktion": "alarm", "mg": 20, "m": 2, "bleibt": false}
+      ] },
+    { "name": "Fettbrand Kantine",
+      "beschreibung": "Wärmemelder über der Fritteuse, Rauch zieht in den Speiseraum. Köchin drückt den HFM in der Kantine.",
+      "schritte": [
+        {"t": 0, "aktion": "alarm", "mg": 6, "m": 1},
+        {"t": 35, "aktion": "alarm", "mg": 6, "m": 3},
+        {"t": 50, "aktion": "alarm", "mg": 32, "m": 4}
+      ] },
+    { "name": "Sprinkler-Fehlauslösung durch Stapler",
+      "beschreibung": "Ein Stapler reißt einen Sprinklerkopf in Gasse B ab. Wasser läuft, aber es brennt nicht.",
+      "schritte": [
+        {"t": 0, "aktion": "loeschanlage", "mg": 26, "m": 2}
+      ] },
+    { "name": "Trafobrand mit Netzausfall",
+      "beschreibung": "Brand im Trafo 2, kurz darauf fällt das Netz aus. Die Anlage läuft auf Akku, später meldet die Sprinklerpumpe eine Störung.",
+      "schritte": [
+        {"t": 0, "aktion": "alarm", "mg": 21, "m": 2},
+        {"t": 20, "aktion": "systemstoerung", "text": "Netzausfall"},
+        {"t": 40, "aktion": "alarm", "mg": 33, "m": 3},
+        {"t": 60, "aktion": "stoerung", "mg": 22}
       ] }
   ]
 }

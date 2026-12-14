@@ -186,9 +186,9 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
 | Objekt | Fokus / Besonderheiten | Umfang | Dateipfad |
 |--------|------------------------|--------|-----------|
 | **Schule am Lindenhof** *(Standard)* | Schulgebäude mit Klassenräumen, Fluren, Zwischendecken (`ZD`), Küche/Forschung, Werkraum, Technik 1.3 und Handfeuermeldern | 50 MG · 12 Szenarien | eingebaut |
-| **Seniorenzentrum St. Elisabeth** | Pflegeheim mit Wohnbereichen, Demenzstation, Teeküche (Toast-Täuschung), Wäscherei, Technikzentrale | 10 MG · 5 Szenarien | [pflegeheim_st_elisabeth.json](examples/pflegeheim_st_elisabeth.json) |
-| **Rhein-Neckar Logistik GmbH** | Hochregallager, Kommissionierung, Laderampen, **Sprinkleranlage (`LA`)**, Gaslöschung Serverraum (`LA`), Gefahrstofflager | 9 MG · 5 Szenarien | [logistik_rhein_neckar.json](examples/logistik_rhein_neckar.json) |
-| **Parkhotel Kurpfalz** | Rezeption, Großküche, Festsaal (Nebelmaschine), Gästezimmer, Technik, **Tiefgarage / E-Wallbox** | 9 MG · 5 Szenarien | [parkhotel_kurpfalz.json](examples/parkhotel_kurpfalz.json) |
+| **Seniorenzentrum St. Elisabeth** | Pflegeheim, Nachtbetrieb: 3 Wohnbereiche mit Zwischendecken, Demenzstation, Küche, Treppenräume, Wäscherei, Aufzugsschächte, Lüftungskanäle, HFM je Geschoss | 24 MG · 11 Szenarien | [pflegeheim_st_elisabeth.json](examples/pflegeheim_st_elisabeth.json) |
+| **Rhein-Neckar Logistik GmbH** | Tagbetrieb (Erkundung 180 s): Hochregal mit 3 Gassen und Lichtschranken, **3 Sprinklergruppen (`LA`)**, Sprinklerzentrale (`SO`), Tiefkühllager mit Ansaugrauchmeldern, Serverraum mit Doppelboden und Gaslöschung (`LA`), Gefahrstofflager (`FM`), Werkstatt, Trafostation | 25 MG · 11 Szenarien | [logistik_rhein_neckar.json](examples/logistik_rhein_neckar.json) |
+| **Parkhotel Kurpfalz** | Tagbetrieb (Erkundung 120 s): Großküche mit Abluftkanal, Festsaal mit Zwischendecke, Tagungsräume, 3 Zimmeretagen, Wellness, **Tiefgarage / E-Wallbox mit Sprinkler**, Sprinklerzentrale | 25 MG · 11 Szenarien | [parkhotel_kurpfalz.json](examples/parkhotel_kurpfalz.json) |
 
 <details>
 <summary><b>Beispielhafte Lernziele der Szenarien (Schule am Lindenhof)</b></summary>
