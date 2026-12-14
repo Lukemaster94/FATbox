@@ -3,7 +3,6 @@
 import glob
 import json
 import os
-import re
 import shutil
 import sys
 
@@ -19,9 +18,9 @@ ENVS = [
 
 
 def read_version() -> str:
-    hdr = open(os.path.join(ROOT, "src", "common", "fatbox.h"), encoding="utf-8").read()
-    m = re.search(r'#define\s+FATBOX_VERSION\s+"([^"]+)"', hdr)
-    return m.group(1) if m else "dev"
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    from fatbox_version import version
+    return version(ROOT)
 
 
 def find_boot_app0() -> str:

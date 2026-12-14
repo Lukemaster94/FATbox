@@ -1,0 +1,62 @@
+name: Release
+# Wird durch einen Git-Tag wie "v1.4.0" ausgelöst: baut alle Firmware-Varianten,
+# erzeugt fertige Komplett-Binaries und ein ZIP mit den Druckdateien und legt
+# daraus ein GitHub-Release mit den Release Notes aus dem README an.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Tag, Firmware-Version und README prüfen
+        id: ver
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          hdr="$(python3 tools/fatbox_version.py --header)"
+          git_ver="$(python3 tools/fatbox_version.py)"
+          if [ "$tag" != "$hdr" ] || [ "$tag" != "$git_ver" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME passt nicht zu FATBOX_VERSION \"$hdr\" in src/common/fatbox.h (Git: $git_ver)"
+            exit 1
+          fi
+          python3 tools/release/release_notes.py "$tag" > release_notes.md
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - name: Alle 4 Firmware-Varianten bauen
+        run: |
+          pip install platformio "esptool>=4.7,<5"
+          pio run -e fat -e fbf -e fat_st7789 -e fbf_st7789
+          python3 tools/flasher/build_flasher.py dist/flasher
+      - name: Komplett-Binaries und Druckdateien packen
+        env:
+          V: ${{ steps.ver.outputs.version }}
+        run: |
+          mkdir -p dist/release
+          for pair in fat:FAT-ILI9341 fbf:FBF-ILI9341 fat_st7789:FAT-ST7789 fbf_st7789:FBF-ST7789; do
+            envname="${pair%%:*}"; name="${pair##*:}"; d="dist/flasher/fw/$envname"
+            esptool.py --chip esp32 merge_bin -o "dist/release/FATbox-$V-$name.bin" \
+              --flash_mode keep --flash_freq keep --flash_size keep \
+              0x1000 "$d/bootloader.bin" 0x8000 "$d/partitions.bin" \
+              0xe000 "$d/boot_app0.bin" 0x10000 "$d/firmware.bin"
+          done
+          (cd gehaeuse && zip -r "../dist/release/FATbox-$V-Druckdateien.zip" README.md stl 3mf)
+          (cd dist/release && sha256sum * > SHA256SUMS.txt)
+          ls -l dist/release
+      - name: GitHub-Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.ver.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/release/* \
+            --verify-tag --title "FATbox $V" --notes-file release_notes.md
