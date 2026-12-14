@@ -10,7 +10,8 @@ FATbox bildet eine Brandmeldeanlage realistisch zum Anfassen nach – **ohne Lö
 | **Display 2** | **FBF** | Feuerwehr-Bedienfeld nach DIN 14661 (Feuerwehrschlüssel, ÜE ab/prüfen, Akustik ab, Brandfallsteuerungen ab, BMZ rückstellen, Hausalarm-Hupen & Blitzleuchte) |
 | **Handy / Tablet** | **Ausbilder-Steuerung** | Läuft direkt im Browser: Melder auslösen, Störungen setzen, Übungsszenarien starten/bauen und das Protokoll zur Nachbesprechung exportieren |
 
-> [!CAUTION]
+> ⚠️ **Achtung**
+>
 > **Nur für Ausbildungszwecke!** FATbox ist ein Trainingssimulator (orientiert an DIN 14661 und DIN 14662), kein Ersatz für echte Anlagen und darf niemals zur Branderkennung oder Alarmierung im Ernstfall eingesetzt werden. Alle Übungsobjekte sind erfunden bzw. anonymisiert. Details: [Haftungsausschluss & Hinweise](#haftungsausschluss--hinweise).
 
 ---
@@ -66,7 +67,8 @@ Du brauchst **keine Programmierkenntnisse** und musst **keine Entwicklungsumgebu
 | **USB-Netzteil oder Powerbank** | **2×** | Für den mobilen Übungsbetrieb ohne Steckdose reichen zwei kleine USB-Powerbanks. |
 | **USB-Datenkabel** *(für das einmalige Bespielen am PC)* | **1×** | Wichtig: Ein echtes **Datenkabel** verwenden (viele beigelegte Kabel von Powerbanks können nur laden!). |
 
-> [!TIP]
+> 💡 **Tipp**
+>
 > Beide Displays funken direkt über **ESP-NOW** miteinander. Du brauchst im Einsatz **kein Gebäude-WLAN**, keinen Router und keine SIM-Karte.
 
 ---
@@ -87,7 +89,8 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
   <img src="docs/img/web_flasher.png" width="660" alt="FATbox Web-Flasher im Browser">
 </p>
 
-> [!NOTE]
+> ℹ️ **Hinweis**
+>
 > **Tipp für spätere Updates:** Lasse im Installationsdialog den Haken *„Erase device / Gerät löschen“* **aus** – dann bleiben deine Touch-Kalibrierung, dein WLAN-Passwort und selbst gespeicherte Übungsobjekte erhalten. Nur bei einem fabrikneuen Board empfiehlt sich einmaliges Löschen.
 >
 > **Falls der Online-Link noch nicht aktiv ist (z. B. in deinem eigenen Fork):** Einmalig *Settings → Pages → Build and deployment → Source: GitHub Actions* einstellen (bei privaten Repositories setzt GitHub Pages GitHub Pro voraus). Alternativ kannst du in [GitHub Actions](https://github.com/Lukemaster94/fatbox/actions) beim letzten Lauf das fertige Paket **`fatbox-webflasher`** herunterladen, entpacken und im Ordner per `python3 -m http.server 8000` lokal auf `http://localhost:8000` öffnen.
@@ -213,7 +216,8 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
    - Wähle pro Schritt die Minuten/Sekunden (`0:00`, `1:30` …), die **Aktion**, die **Meldergruppe** und den **Melder** bequem aus Listen mit Klartextnamen.
 4. Öffne wieder **Konfig → Eigene Profile auf der FATbox**, gib einen Namen ein (z. B. *Gerätehaus Übung*) und tippe auf **Aktuelles speichern**. So passen bis zu **6 verschiedene Objekte** dauerhaft in den Flash-Speicher der FATbox.
 
-> [!IMPORTANT]
+> ❗ **Wichtig**
+>
 > **WLAN-Passwort anpassen:** Wenn ihr die FATbox außerhalb der Wache oder bei öffentlichen Veranstaltungen einsetzt, ändert unter **Konfig → Schnell-Einstellungen** das Standard-WLAN-Passwort `feuerwehr112` (mindestens 8 Zeichen; Änderungen am WLAN werden nach „FATbox neu starten“ wirksam) und vergebt bei Bedarf zusätzlich eine **Web-PIN**, damit Übungsteilnehmer nicht versehentlich Melder verstellen können.
 
 ---
