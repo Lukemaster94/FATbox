@@ -62,8 +62,8 @@ static String mgText(uint16_t mg, uint8_t m) {
 }
 
 // ===========================================================================
-//  Standard-Konfiguration: Schule am Lindenhof, Musterstadt
-//  (Meldergruppen und Meldertexte aus der BMZ-Anlagenprogrammierung, Laufkarte = MG)
+//  Standard-Konfiguration: Schule am Lindenhof (fiktiver Name, Übungsobjekt)
+//  (Meldergruppen und Meldertexte nach einem realen Schulgebäude, Laufkarte = MG)
 // ===========================================================================
 const char* Bmz::defaultConfig() {
   return R"json({

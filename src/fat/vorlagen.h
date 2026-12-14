@@ -172,7 +172,7 @@ struct Vorlage {
 };
 
 static const Vorlage LISTE[] = {
-    {"schule",     "Schule am Lindenhof",        "Standard · 50 MG · 12 Szenarien",      nullptr},
+    {"schule",     "Schule am Lindenhof",           "Standard · 50 MG · 12 Szenarien",      nullptr},
     {"pflegeheim", "Seniorenzentrum St. Elisabeth", "Pflegeheim · 10 MG · 5 Szenarien",     PFLEGEHEIM_JSON},
     {"logistik",   "Rhein-Neckar Logistik GmbH",    "Logistik & LA · 9 MG · 5 Szenarien",   LOGISTIK_JSON},
     {"hotel",      "Parkhotel Kurpfalz",            "Hotel & TG · 9 MG · 5 Szenarien",      HOTEL_JSON},
