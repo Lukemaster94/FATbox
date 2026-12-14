@@ -2,7 +2,7 @@
 
 **Brandmeldeanlagen-Simulator für die Feuerwehr-Ausbildung auf zwei günstigen Touch-Displays (ESP32 „Cheap Yellow Display“).**
 
-FATbox bildet eine Brandmeldeanlage realistisch zum Anfassen nach – **ohne Löten, ohne App-Installation und ohne bestehendes WLAN**:
+FATbox bildet eine Brandmeldeanlage realistisch zum Anfassen nach – **ohne App-Installation und ohne bestehendes WLAN**. Für den Betrieb am USB-Netzteil oder an Powerbanks muss nichts gelötet werden; die mobile Akku-Box im [3D-gedruckten Gehäuse](gehaeuse/) braucht ein paar einfache Lötstellen (Schalter, Akkuanschluss, Stromkabel):
 
 | Gerät | Aufgabe | Was steckt drin? |
 |-------|---------|------------------|
@@ -68,6 +68,9 @@ Du brauchst **keine Programmierkenntnisse** und musst **keine Entwicklungsumgebu
 | **Mini-Lautsprecher 8 Ω (0,5–2 W)** *(optional)* | **2×** | Am besten fertig mit kleinem **JST 1,25 mm 2-Pin-Stecker** kaufen – dann wird er einfach an der Buchse **SPEAK** auf der Rückseite eingesteckt (**kein Löten**). Display 1 spielt den FAT-Summer, Display 2 die Hausalarm-Hupen. |
 | **USB-Netzteil oder Powerbank** | **2×** | Für den mobilen Übungsbetrieb ohne Steckdose reichen zwei kleine USB-Powerbanks. |
 | **USB-Datenkabel** *(für das einmalige Bespielen am PC)* | **1×** | Wichtig: Ein echtes **Datenkabel** verwenden (viele beigelegte Kabel von Powerbanks können nur laden!). |
+
+> [!NOTE]
+> **Alles in einer Box mit Akku:** Für eine mobile FATbox gibt es ein [3D-druckbares Gehäuse](gehaeuse/) (230 × 120 × 28 mm) für beide Displays, zwei Lautsprecher, einen Li-Ionen-Akku und ein USB-C-Lade-/Boostmodul. Die **komplette Teileliste (BOM)** mit Schrauben, Druck- und Lötanleitung steht in [`gehaeuse/README.md`](gehaeuse/README.md).
 
 > [!TIP]
 > Beide Displays funken direkt über **ESP-NOW** miteinander. Du brauchst im Einsatz **kein Gebäude-WLAN**, keinen Router und keine SIM-Karte.
@@ -462,6 +465,7 @@ examples/             Beispielobjekte als exportierbare .json-Dateien
 tools/sim/            PC-Simulator, Unit-/Integrationsprüfungen und Playwright-Vorschau
 tools/flasher/        Statische Web-Flasher-Oberfläche (ESP Web Tools) + Build-Skript
 docs/img/             Alle aktuellen Hardware- und Smartphone-Screenshots
+gehaeuse/             3D-Druckdateien (STL/3MF) für die mobile Box + Teileliste und Aufbauanleitung
 ```
 
 ---
