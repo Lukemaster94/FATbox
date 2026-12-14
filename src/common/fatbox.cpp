@@ -476,7 +476,12 @@ void begin(const char* title, const char* subtitle) {
   tft.drawString(title, SCREEN_W / 2, 125);
   tft.setFreeFont(&FreeSans9pt7b);
   tft.drawString(subtitle, SCREEN_W / 2, 155);
-  tft.drawString("v" FATBOX_VERSION " - nur zu Ausbildungszwecken", SCREEN_W / 2, 222);
+  // Testbuilds zwischen zwei Releases haben eine längere Version
+  // (z. B. "1.4.0+3-1a2b3c4") -> dann kürzerer Zusatz, damit die Zeile passt.
+  char vz[64];
+  snprintf(vz, sizeof vz, "v%s - nur zu Ausbildungszwecken", FATBOX_VERSION);
+  if (tft.textWidth(vz) > SCREEN_W - 8) snprintf(vz, sizeof vz, "v%s - nur Ausbildung", FATBOX_VERSION);
+  tft.drawString(vz, SCREEN_W / 2, 222);
   tft.setTextFont(1);
   tft.drawString("Beruehren = Kalibrierung / Farben / Drehung", SCREEN_W / 2, 180);
 

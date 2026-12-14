@@ -17,6 +17,8 @@ jobs:
         with:
           path: .pio/libdeps/fat
           key: sim-libs-${{ hashFiles('platformio.ini') }}
+      - name: Release Notes für die aktuelle Version vorhanden?
+        run: python3 tools/release/release_notes.py "$(python3 tools/fatbox_version.py --header)" > /dev/null
       - name: Host-Simulator (Logik-Prüfungen + Web-Vorschau)
         run: |
           pip install platformio Pillow
@@ -32,6 +34,7 @@ jobs:
       pages: ${{ steps.pages_check.outputs.enabled }}
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # Git-Tags für die Firmware-Version
       - uses: actions/cache@v4
         with:
           path: ~/.platformio

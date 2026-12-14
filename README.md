@@ -31,7 +31,7 @@ FATbox bildet eine Brandmeldeanlage realistisch zum Anfassen nach – **ohne App
 | **4. Szenarien-Baukasten (ohne Code)** | **5. Protokoll mit Einsatzzeiten** | **6. Vorlagen & eigene Profile** |
 | <img src="docs/img/web_6_baukasten.png" width="245" alt="Szenarien-Baukasten"> | <img src="docs/img/web_4_protokoll.png" width="245" alt="Protokoll-Tab"> | <img src="docs/img/web_5_konfig.png" width="245" alt="Konfig-Tab"> |
 
-*(Alle Bilder stammen direkt aus dem eingebauten PC-Simulator der aktuellen Version `v1.3.2`.)*
+*(Alle Bilder stammen direkt aus dem eingebauten PC-Simulator der aktuellen Version `v1.4.0`.)*
 
 > [!TIP]
 > **Ausbilder-Zeile ausblenden:** Die unterste Zeile am FAT mit WLAN-Name, IP-Adresse und Funkstatus (auf den Bildern oben zu sehen) ist nur für den Ausbilder gedacht. Für eine realistische Übung lässt sie sich ausblenden: in der Ausbilder-Oberfläche im Tab **Live** den Haken **WLAN/Funk-Zeile am FAT** entfernen (oder dauerhaft unter **Konfig → Schnell-Einstellungen** bzw. per `"ausbilderZeile": false` im Konfig-JSON).
@@ -96,6 +96,8 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
 > [!NOTE]
 > **Tipp für spätere Updates:** Lasse im Installationsdialog den Haken *„Erase device / Gerät löschen“* **aus** – dann bleiben deine Touch-Kalibrierung, dein WLAN-Passwort und selbst gespeicherte Übungsobjekte erhalten. Nur bei einem fabrikneuen Board empfiehlt sich einmaliges Löschen.
 >
+> **Ohne Browser-Flasher:** Unter [Releases](https://github.com/Lukemaster94/FATbox/releases/latest) gibt es für jede Version fertige Komplett-Dateien (`FATbox-<Version>-FAT-ILI9341.bin` usw.), die sich mit `esptool.py --chip esp32 write_flash 0x0 <Datei>` ab Adresse `0x0` aufspielen lassen, sowie die Druckdateien fürs Gehäuse als ZIP.
+
 > **Falls der Online-Link noch nicht aktiv ist (z. B. in deinem eigenen Fork):** Einmalig *Settings → Pages → Build and deployment → Source: GitHub Actions* einstellen (bei privaten Repositories setzt GitHub Pages GitHub Pro voraus). Alternativ kannst du in [GitHub Actions](https://github.com/Lukemaster94/fatbox/actions) beim letzten Lauf das fertige Paket **`fatbox-webflasher`** herunterladen, entpacken und im Ordner per `python3 -m http.server 8000` lokal auf `http://localhost:8000` öffnen.
 
 ### Schritt 2: Einschalten, kalibrieren & Funktest
@@ -168,7 +170,7 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
   <img src="docs/img/web_3_bedienung.png" width="235" alt="Kopfleiste mit Ton-Popover und Zentralenstörungen">
 </p>
 
-- **Immer sichtbare Kopfleiste:** Zeigt Objektname, Firmware-Version (z. B. `v1.3.2`), ob das FBF verbunden bzw. aufgeschlossen ist, Uhrzeit und den **1-Tap-Ton-Button** (Alles stumm, FAT-Summer oder FBF-Hupen getrennt stummschalten, gemeinsame Lautstärke 0–100 %).
+- **Immer sichtbare Kopfleiste:** Zeigt Objektname, Firmware-Version (z. B. `v1.4.0`), ob das FBF verbunden bzw. aufgeschlossen ist, Uhrzeit und den **1-Tap-Ton-Button** (Alles stumm, FAT-Summer oder FBF-Hupen getrennt stummschalten, gemeinsame Lautstärke 0–100 %).
 - **Laufendes Szenario (Szenario-Leiste):** Sobald ein Szenario startet, erscheint oben auf allen Tabs eine Steuerleiste mit Fortschrittsbalken, Countdown bis zum nächsten Schritt, **Pause / Weiter**, **Schritt vorziehen** (`⏭ Schritt`) und **Stopp**.
 - **Tab `Live`:**
   - Bedienbarer **FAT-Spiegel** (Tasten `▲`, `▼`, `Anzeigeebene`, `Summer ab`, `Lampentest FAT + FBF`, Haken `WLAN/Funk-Zeile am FAT`).
@@ -402,8 +404,8 @@ Alle Funkpakete tragen einen 9-Byte-Header (`Proto::Header`: `magic = 0x42544146
 - **`PKT_HELLO` (`HelloPkt`, FBF → FAT):** Lebenszeichen alle `500 ms` inkl. Schlüsselstellung (`aufgeschlossen`); Verbindung gilt nach `4000 ms` ohne Empfang als verloren.
 
 **Wichtig bei Updates (`FATBOX_VERSION` vs. `Proto::VERSION`):**
-- `FATBOX_VERSION` (`"1.3.2"`) ist die Firmware-Version für Startbildschirm, Web-Header, Crash-Bericht und Web-Flasher.
-- `Proto::VERSION` (`2`) wird nur hochgezählt, wenn sich das binäre ESP-NOW-Paketlayout ändert – solange es bei `2` bleibt, arbeiten FAT und FBF aus unterschiedlichen 1.2/1.3-Ständen kompatibel zusammen.
+- `FATBOX_VERSION` (z. B. `"1.4.0"`) ist die Firmware-Version für Startbildschirm, Web-Header, Crash-Bericht und Web-Flasher. Sie kommt beim Bauen automatisch aus dem Git-Tag (siehe [Versionen & Releases](#versionen--releases)).
+- `Proto::VERSION` (`2`) wird nur hochgezählt, wenn sich das binäre ESP-NOW-Paketlayout ändert – solange es bei `2` bleibt, arbeiten FAT und FBF aus unterschiedlichen 1.2/1.3/1.4-Ständen kompatibel zusammen.
 
 </details>
 
@@ -451,6 +453,23 @@ python3 -m http.server 8000 --directory dist/flasher   # im Browser: http://loca
 
 In GitHub Actions baut [`.github/workflows/ci.yml`](.github/workflows/ci.yml) bei jedem Push auf `main` automatisch den Simulator, alle 4 Firmware-Varianten sowie das Web-Flasher-Paket (Artefakt `fatbox-webflasher`), und veröffentlicht es bei aktiviertem GitHub Pages automatisch.
 
+### Versionen & Releases
+
+Die Firmware-Version kommt aus dem **Git-Tag**: `tools/pio_version.py` setzt `FATBOX_VERSION` bei jedem PlatformIO-Build über [`tools/fatbox_version.py`](tools/fatbox_version.py).
+
+| Stand | Anzeige am Display / im Web |
+|-------|-----------------------------|
+| genau auf dem Tag `v1.4.0` | `v1.4.0` |
+| 3 Commits nach `v1.4.0` (Testbuild) | `v1.4.0+3-1a2b3c4` |
+| ohne Git (z. B. ZIP-Download) | Wert aus `src/common/fatbox.h` |
+
+**Neues Release in 3 Schritten:**
+1. `FATBOX_VERSION` in `src/common/fatbox.h` hochsetzen und im README einen Abschnitt `### Neu in <Version>` ergänzen (daraus entstehen die Release Notes).
+2. Auf `main` zusammenführen.
+3. Tag setzen und pushen: `git tag v1.4.1 && git push origin v1.4.1` – oder auf GitHub unter *Releases → Draft a new release* einen neuen Tag anlegen.
+
+Der Workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) prüft, dass Tag und `fatbox.h` übereinstimmen, baut alle 4 Varianten und legt das Release mit fertigen Komplett-Binaries (ab `0x0` flashbar), den Druckdateien als ZIP und `SHA256SUMS.txt` an.
+
 ### Projektstruktur
 
 ```text
@@ -464,6 +483,8 @@ src/fbf/main.cpp      FBF-Bedienfeld nach DIN 14661 + Blitzleuchte + Hausalarm-H
 examples/             Beispielobjekte als exportierbare .json-Dateien
 tools/sim/            PC-Simulator, Unit-/Integrationsprüfungen und Playwright-Vorschau
 tools/flasher/        Statische Web-Flasher-Oberfläche (ESP Web Tools) + Build-Skript
+tools/fatbox_version.py  Firmware-Version aus Git-Tag (+ tools/pio_version.py für PlatformIO)
+tools/release/        Release Notes aus dem README (für .github/workflows/release.yml)
 docs/img/             Alle aktuellen Hardware- und Smartphone-Screenshots
 gehaeuse/             3D-Druckdateien (STL/3MF) für die mobile Box + Teileliste und Aufbauanleitung
 ```
@@ -471,6 +492,14 @@ gehaeuse/             3D-Druckdateien (STL/3MF) für die mobile Box + Teileliste
 ---
 
 ## 10. Versionshistorie, Lizenz & Haftungsausschluss
+
+### Neu in 1.4.0
+
+- **Erstes öffentliches Release:** FATbox ist jetzt ein öffentliches Projekt mit Lizenz (PolyForm Noncommercial) und Haftungsausschluss. Alle mitgelieferten Objekte sind fiktiv bzw. anonymisiert, das Standardobjekt heißt *Schule am Lindenhof*.
+- **Gehäuse v4 zum 3D-Drucken:** Frontplatte, Wanne und Stößel als STL und 3MF, mit Teileliste, Druckhinweisen und Lötanleitung für Akku, Schalter und Lademodul (siehe [`gehaeuse/`](gehaeuse/README.md)).
+- **Eine Versionsnummer überall:** Startbild, Web-Oberfläche, Web-Flasher und Release kommen automatisch aus dem Git-Tag. Testbuilds zwischen zwei Releases zeigen zusätzlich den Commit (z. B. `v1.4.0+3-1a2b3c4`).
+- **Fertige Downloads:** Jedes Release enthält Komplett-Binaries für FAT und FBF (ILI9341 und ST7789) und die Druckdateien als ZIP.
+- **Funkprotokoll bleibt Version 2:** FAT und FBF mit 1.2/1.3 bleiben funkkompatibel.
 
 ### Neu in 1.3.2
 

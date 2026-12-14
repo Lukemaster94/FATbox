@@ -26,7 +26,12 @@
 #define SCREEN_W        320
 #define SCREEN_H        240
 
-#define FATBOX_VERSION  "1.3.2"
+// Firmware-Version. Beim Bauen mit PlatformIO setzt tools/pio_version.py sie
+// automatisch aus dem Git-Tag (z. B. v1.4.0). Dieser Wert ist der Fallback
+// ohne Git und muss beim Release zum Tag passen (prüft der Release-Workflow).
+#ifndef FATBOX_VERSION
+#define FATBOX_VERSION  "1.4.0"
+#endif
 
 // Funkkanal (muss mit dem WLAN-AP der Zentrale übereinstimmen) und
 // Netz-ID, damit mehrere FATboxen im selben Raum sich nicht stören.
