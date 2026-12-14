@@ -11,7 +11,7 @@ FATbox bildet eine Brandmeldeanlage realistisch zum Anfassen nach – **ohne Lö
 | **Handy / Tablet** | **Ausbilder-Steuerung** | Läuft direkt im Browser: Melder auslösen, Störungen setzen, Übungsszenarien starten/bauen und das Protokoll zur Nachbesprechung exportieren |
 
 > [!CAUTION]
-> **Nur für Ausbildungszwecke!** FATbox ist ein Trainingssimulator (orientiert an DIN 14661 und DIN 14662), kein Ersatz für echte Anlagen und darf niemals zur Branderkennung oder Alarmierung im Ernstfall eingesetzt werden.
+> **Nur für Ausbildungszwecke!** FATbox ist ein Trainingssimulator (orientiert an DIN 14661 und DIN 14662), kein Ersatz für echte Anlagen und darf niemals zur Branderkennung oder Alarmierung im Ernstfall eingesetzt werden. Alle Übungsobjekte sind erfunden bzw. anonymisiert. Details: [Haftungsausschluss & Hinweise](#haftungsausschluss--hinweise).
 
 ---
 
@@ -49,7 +49,7 @@ FATbox bildet eine Brandmeldeanlage realistisch zum Anfassen nach – **ohne Lö
 7. [JSON-Konfigurationsformat & alle 13 Szenario-Aktionen](#7-json-konfigurationsformat--alle-13-szenario-aktionen)
 8. [Unter der Haube: Architektur, Pins, Funkprotokoll & Web-API](#8-unter-der-haube-architektur-pins-funkprotokoll--web-api)
 9. [PC-Simulator, Web-Flasher & Projektstruktur](#9-pc-simulator-web-flasher--projektstruktur)
-10. [Versionshistorie & Lizenz](#10-versionshistorie--lizenz)
+10. [Versionshistorie, Lizenz & Haftungsausschluss](#10-versionshistorie-lizenz--haftungsausschluss)
 
 ---
 
@@ -77,7 +77,7 @@ Du brauchst **keine Programmierkenntnisse** und musst **keine Entwicklungsumgebu
 
 Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Edge** (Windows, macOS oder Linux) direkt per USB-Kabel auf:
 
-1. Öffne die **[FATbox Web-Flasher-Seite](https://lukemaster94.github.io/FATbox/)** *(siehe Hinweis unten, falls dein Fork privat ist)*.
+1. Öffne die **[FATbox Web-Flasher-Seite](https://lukemaster94.github.io/fatbox/)** *(siehe Hinweis unten, falls die Seite noch nicht erreichbar ist)*.
 2. Schließe das **erste Display** per USB-Datenkabel an den PC an.
 3. Wähle **CYD 1: FAT + Zentrale + Web-UI** sowie die passende **Display-Variante** (`Standard-CYD ILI9341` bei 1× Micro-USB, sonst ggf. `ST7789`).
 4. Klicke auf **Jetzt flashen** und wähle im Browser-Popup den seriellen Port (z. B. `USB-SERIAL CH340` oder `CP2102`).
@@ -90,7 +90,7 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
 > [!NOTE]
 > **Tipp für spätere Updates:** Lasse im Installationsdialog den Haken *„Erase device / Gerät löschen“* **aus** – dann bleiben deine Touch-Kalibrierung, dein WLAN-Passwort und selbst gespeicherte Übungsobjekte erhalten. Nur bei einem fabrikneuen Board empfiehlt sich einmaliges Löschen.
 >
-> **Falls der Online-Link noch nicht aktiv ist:** Bei einem privaten Repository setzt GitHub Pages GitHub Pro voraus; bei einem öffentlichen Repo reicht einmalig *Settings → Pages → Build and deployment → Source: GitHub Actions*. Alternativ kannst du in [GitHub Actions](https://github.com/Lukemaster94/FATbox/actions) beim letzten Lauf das fertige Paket **`fatbox-webflasher`** herunterladen, entpacken und im Ordner per `python3 -m http.server 8000` lokal auf `http://localhost:8000` öffnen.
+> **Falls der Online-Link noch nicht aktiv ist (z. B. in deinem eigenen Fork):** Einmalig *Settings → Pages → Build and deployment → Source: GitHub Actions* einstellen (bei privaten Repositories setzt GitHub Pages GitHub Pro voraus). Alternativ kannst du in [GitHub Actions](https://github.com/Lukemaster94/fatbox/actions) beim letzten Lauf das fertige Paket **`fatbox-webflasher`** herunterladen, entpacken und im Ordner per `python3 -m http.server 8000` lokal auf `http://localhost:8000` öffnen.
 
 ### Schritt 2: Einschalten, kalibrieren & Funktest
 
@@ -108,7 +108,7 @@ Am einfachsten spielst du die Software mit **Google Chrome** oder **Microsoft Ed
 
 ### Schritt 3: Handy verbinden & erste Übung starten
 
-1. Öffne am Smartphone oder Tablet die WLAN-Einstellungen und verbinde dich mit **`FATbox-XXXX`** (Standard-Passwort: **`feuerwehr112`**).
+1. Öffne am Smartphone oder Tablet die WLAN-Einstellungen und verbinde dich mit **`FATbox-XXXX`** (Standard-Passwort: **`feuerwehr112`** – das steht öffentlich in dieser Anleitung, also bei Einsätzen außerhalb der Wache ändern, siehe [Abschnitt 4](#4-eingebaute-übungsobjekte--eigene-szenarien-erstellen)).
 2. Die Ausbilder-Oberfläche öffnet sich meist automatisch (Captive Portal). Falls nicht: im Browser **`http://192.168.4.1`** oder **`http://fatbox.local`** eingeben.
    *(Tipp bei Android/iOS: Wenn die Seite nicht lädt, kurz „Mobile Daten“ ausschalten oder den Hinweis „Mit diesem WLAN verbunden bleiben“ bestätigen.)*
 3. Sobald die Seite geöffnet ist, übernimmt die FATbox automatisch die genaue Uhrzeit deines Handys.
@@ -463,10 +463,11 @@ docs/img/             Alle aktuellen Hardware- und Smartphone-Screenshots
 
 ---
 
-## 10. Versionshistorie & Lizenz
+## 10. Versionshistorie, Lizenz & Haftungsausschluss
 
 ### Neu in 1.3.2
 
+- **Ausführlichere Beispielobjekte:** *Seniorenzentrum St. Elisabeth* (24 MG), *Rhein-Neckar Logistik GmbH* (25 MG) und *Parkhotel Kurpfalz* (25 MG) mit je 11 Szenarien, u. a. Zwischendecke, Doppelboden, Ansaugrauchmelder, Lichtschranken, mehrere Sprinklergruppen und Gaslöschanlage.
 - **Aufgeräumt auf 4 Firmware-Varianten:** Die 4 doppelten Drehungs-Builds (`fat_rot`, `fbf_norm`, `fat_st7789_rot`, `fbf_st7789_norm`) entfernt – im Web-Flasher und in `platformio.ini` gibt es nur noch `fat`, `fbf`, `fat_st7789` und `fbf_st7789`, weil sich die Bildlage direkt am Display umstellen lässt.
 
 ### Neu in 1.3.1
@@ -478,7 +479,7 @@ docs/img/             Alle aktuellen Hardware- und Smartphone-Screenshots
 
 - **Überarbeitete Ausbilder-Weboberfläche:** Live-FAT mit echten Tasten, 1-Tap-Ton-Popover, Live-Szenario-Steuerleiste sowie Anzeige der Firmware-Version in der Kopfleiste.
 - **Visuelle Baukästen:** Szenarien-Baukasten und Meldergruppen-Editor (mit Live-20-Zeichen-Zähler), eingeklappter JSON-Experten-Editor mit Prüfen & Formatieren sowie bidirektionale Live↔Konfig-Synchronisierung.
-- **Vorlagen & eigene Profile:** 4 eingebaute Objekte (*Grundschule*, *Pflegeheim*, *Logistik*, *Hotel*) sowie bis zu 6 eigene speicherbare Profile im Flash (`LittleFS`).
+- **Vorlagen & eigene Profile:** 4 eingebaute Objekte (*Schule*, *Pflegeheim*, *Logistik*, *Hotel*) sowie bis zu 6 eigene speicherbare Profile im Flash (`LittleFS`).
 - **Tag-/Nachtbetrieb:** konfigurierbare `erkundungszeit` unter `einstellungen` (`0` = Nachtbetrieb/sofort, sonst Erkundungs-Countdown bis zur ÜE mit sofortiger Übersteuerung bei `HFM`, `LA` und Folgemeldungen).
 - **Nachbesprechung:** automatische relative Einsatzzeiten (`+mm:ss` ab Erstmeldung) im Protokoll und Text-Export.
 - **Hardware & Browser-Web-Flasher:** 180°-Einbaulage (`FATBOX_ROTATION`) und automatischer Web-Flasher-Build (`tools/flasher/`) für alle Hardware-Varianten in GitHub Actions.
@@ -499,8 +500,13 @@ docs/img/             Alle aktuellen Hardware- und Smartphone-Screenshots
 
 </details>
 
-### Lizenz und Hinweis
+### Lizenz
 
-FATbox steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE): Nutzen, Nachbauen und Ändern sind für **nicht-kommerzielle** Zwecke erlaubt (z. B. Feuerwehr, Verein, Schule, Hobby). Kommerzielle Nutzung braucht die ausdrückliche Erlaubnis des Urhebers. Verwendete Bibliotheken wie TFT_eSPI, XPT2046_Touchscreen oder ArduinoJson behalten ihre eigenen Lizenzen.
+FATbox steht unter der [PolyForm Noncommercial License 1.0.0](LICENSE): Nutzen, Nachbauen und Ändern sind für **nicht-kommerzielle** Zwecke erlaubt (z. B. Feuerwehr, Verein, Schule, Hobby). Kommerzielle Nutzung braucht die ausdrückliche Erlaubnis des Urhebers. Verwendete Bibliotheken wie TFT_eSPI, XPT2046_Touchscreen, ArduinoJson oder ESP Web Tools behalten ihre eigenen Lizenzen.
 
-**FATbox ist ein Trainingssimulator und kein echtes Brandmeldesystem.** Es darf nicht zur Branderkennung oder Alarmierung im Ernstfall verwendet werden.
+### Haftungsausschluss & Hinweise
+
+- **Trainingsgerät, keine Brandmeldeanlage:** FATbox ist ein Simulator für die Ausbildung. Es darf **nicht** zur Branderkennung, Alarmierung oder als Ersatz für Anzeige- und Bedienteile einer echten Brandmeldeanlage verwendet werden. Bedienabläufe echter Anlagen können je nach Hersteller, Errichter und örtlichen Vorgaben (TAB der Feuerwehr) abweichen – maßgeblich sind immer die Unterlagen der jeweiligen Anlage.
+- **Keine Gewähr:** Die Software wird ohne jede Garantie bereitgestellt (siehe [LICENSE](LICENSE)). Nachbau und Betrieb der Hardware (Akkus, Netzteile, Gehäuse) erfolgen auf eigene Verantwortung.
+- **Keine Verbindung zu Herstellern oder Normungsgremien:** FATbox ist ein privates Hobbyprojekt. Es ist nicht von einem Hersteller von Brandmeldetechnik, vom DIN oder von einer Prüfstelle entwickelt, geprüft oder freigegeben. „DIN 14661/14662“ bezeichnet nur die Normen, an denen sich Aufbau und Bedienung orientieren. Genannte Produkt- und Markennamen gehören ihren jeweiligen Inhabern.
+- **Fiktive Übungsobjekte:** Alle mitgelieferten Objekte, Firmennamen, Adressen und Szenarien sind erfunden oder vollständig anonymisiert. Ähnlichkeiten mit realen Gebäuden, Unternehmen oder Einrichtungen sind zufällig.
