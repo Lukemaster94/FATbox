@@ -38,8 +38,8 @@ STL und 3MF enthalten dieselbe Geometrie in Millimetern; die Teile liegen bereit
 | **M3 × 6 Schraube** | 8 | 2 × CYD | direkt in die Kernlöcher (Ø 2,5) der Frontplatte, Lochbild 78,5 × 42 mm |
 | **M3 × 6 Schraube** | 4 | 2 × Lautsprecher | direkt in die Kernlöcher der Frontplatte, Lochbild 63,8 × 24,3 mm |
 | **M4-Einschmelzmutter** (für Loch Ø 5,7 mm, z. B. M4 × 8 × 6) | 4 | Saugnäpfe | Saugnapf-Dome in der Wanne, von außen |
-| **Saugnapf mit M4-Gewindebolzen** (M4 × 10) | 4 | Box z. B. an Fenster/Fahrzeugscheibe halten | in die M4-Einschmelzmuttern |
-| **Neodym-Scheibenmagnet 10 × 3 mm** *(optional)* | 6 | Box an Metallflächen (Schrank, Fahrzeug) | Magnettaschen im Wannenboden, von innen einkleben |
+| **Saugnapf Ø 30 mm mit M4-Gewindebolzen** (M4 × 10), z. B. [Amazon (4 Stück)](https://amzn.eu/d/0hu5a8DK) | 4 | Box z. B. an Fenster/Fahrzeugscheibe halten | in die M4-Einschmelzmuttern |
+| **Neodym-Scheibenmagnet 10 × 3 mm** *(optional)*, z. B. [Amazon (20 Stück)](https://amzn.eu/d/07Pn8Kxo) | 6 | Box an Metallflächen (Schrank, Fahrzeug) | Magnettaschen im Wannenboden, von innen einkleben |
 
 > [!NOTE]
 > Die Gehäuseschrauben nicht länger als **M3 × 10** wählen: Die Frontplatte ist an den Ecken 3 mm dick, das Loch für die Einschmelzmutter 8 mm tief.
