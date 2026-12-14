@@ -20,7 +20,7 @@ STL und 3MF enthalten dieselbe Geometrie in Millimetern; die Teile liegen bereit
 
 ## Druckhinweise
 
-- **Material:** PETG (formstabiler als PLA, wenn die Box im Auto oder in der Sonne liegt). Bedarf ca. **150–200 g**.
+- **Material:** **ABS** (so ist der Prototyp gedruckt; hitzefest, wenn die Box im Auto oder in der Sonne liegt). ABS am besten in einem **geschlossenen Drucker** drucken, sonst verzieht sich die lange Wanne leicht. Alternativ geht **ASA** oder **PETG**; PLA wird im Sommer im Auto zu weich. Bedarf ca. **150–200 g**.
 - **Druckbett:** mindestens **235 × 125 mm** (getestet auf einem 256-mm-Drucker). Auf 220-mm-Betten passt die Box nicht.
 - **Ohne Stützen.** Ausrichtung so lassen, wie die Dateien sie mitbringen:
   - **Frontplatte:** Sichtseite nach **unten** aufs Druckbett.
@@ -33,11 +33,11 @@ STL und 3MF enthalten dieselbe Geometrie in Millimetern; die Teile liegen bereit
 
 | Teil | Stück | Wofür | Wohin |
 |------|:-----:|-------|-------|
-| **M3-Einschmelzmutter** (für Loch Ø 4,2 mm, max. 8 mm lang) | 4 | Gehäuse verschrauben | Eckdome der Wanne, von oben |
-| **M3 × 8 Zylinderkopfschraube** (ISO 4762 / ISO 7380; M3 × 6 geht auch) | 4 | Frontplatte an Wanne | durch die Frontplatte in die Einschmelzmuttern |
+| **M3-Einschmelzmutter** (für Loch Ø 4,2 mm, max. 8 mm lang), z. B. aus einem [Sortiment (Amazon)](https://amzn.eu/d/002m6BHp) | 4 | Gehäuse verschrauben | Eckdome der Wanne, von oben |
+| **M3 × 8 Zylinderkopfschraube** (ISO 4762 / ISO 7380; M3 × 6 geht auch), z. B. aus einem [Schraubensortiment (Amazon)](https://amzn.eu/d/03ScuC4C) | 4 | Frontplatte an Wanne | durch die Frontplatte in die Einschmelzmuttern |
 | **M3 × 6 Schraube** | 8 | 2 × CYD | direkt in die Kernlöcher (Ø 2,5) der Frontplatte, Lochbild 78,5 × 42 mm |
 | **M3 × 6 Schraube** | 4 | 2 × Lautsprecher | direkt in die Kernlöcher der Frontplatte, Lochbild 63,8 × 24,3 mm |
-| **M4-Einschmelzmutter** (für Loch Ø 5,7 mm, z. B. M4 × 8 × 6) | 4 | Saugnäpfe | Saugnapf-Dome in der Wanne, von außen |
+| **M4-Einschmelzmutter** (für Loch Ø 5,7 mm, z. B. M4 × 8 × 6; im selben [Sortiment](https://amzn.eu/d/002m6BHp)) | 4 | Saugnäpfe | Saugnapf-Dome in der Wanne, von außen |
 | **Saugnapf Ø 30 mm mit M4-Gewindebolzen** (M4 × 10), z. B. [Amazon (4 Stück)](https://amzn.eu/d/0hu5a8DK) | 4 | Box z. B. an Fenster/Fahrzeugscheibe halten | in die M4-Einschmelzmuttern |
 | **Neodym-Scheibenmagnet 10 × 3 mm** *(optional)*, z. B. [Amazon (20 Stück)](https://amzn.eu/d/07Pn8Kxo) | 6 | Box an Metallflächen (Schrank, Fahrzeug) | Magnettaschen im Wannenboden, von innen einkleben |
 
@@ -70,15 +70,15 @@ STL und 3MF enthalten dieselbe Geometrie in Millimetern; die Teile liegen bereit
 | **ESP32-Display „CYD“ ESP32-2432S028R** | 2 | 2,8″, resistiver Touch; Lochbild 78,5 × 42 mm (Display-Varianten siehe [Einkaufsliste im Haupt-README](../README.md#1-was-brauche-ich-einkaufsliste)) | [Amazon (2er-Pack)](https://amzn.eu/d/09gCZ0QK) |
 | **Mini-Lautsprecher 8 Ω, 3 W, mit Kabel** | 2 | Rechteckig ca. **70 × 31 × 17 mm**, Befestigungslöcher Ø 3,3 mm im Abstand **63,8 × 24,3 mm**; Anschluss JST 1,25 mm 2-polig (sonst umlöten) | [Amazon (6 Stück)](https://amzn.eu/d/03Ocl9Y6) |
 | **USB-C-Lade-/Boostmodul für 1 Li-Ionen-Zelle** | 1 | z. B. PENGLIN-Modul: 1 A Laden über USB-C, Boost per Poti einstellbar (**auf 5,0 V**), max. ca. 5 W, Platine ca. **23,4 × 18,6 mm**. Ein Modul versorgt beide Displays. | [Amazon (5 Stück)](https://amzn.eu/d/05ACn3D6) |
-| **Li-Ionen/LiPo-Akku 3,7 V, ca. 3000 mAh** | 1 | **Mit Schutzschaltung**, flach ca. 65 × 36 × 10 mm, JST-Stecker; Ladeschlussspannung 4,2 V | |
-| **JST-Buchse mit Kabel** passend zum Akkustecker | 1 | zum Anlöten an B+/B− des Lademoduls | |
+| **LiPo-Akku 3,7 V (1S), ca. 3000 mAh** | 1 | **Mit Schutzschaltung**, flach, max. ca. **65 × 36 × 10 mm** (Maß des Akkufachs), JST-Stecker (meist JST 1,25 oder JST-PH 2,0); Ladeschlussspannung 4,2 V | [Amazon (2 Stück)](https://amzn.eu/d/07AL30u6) oder [Amazon (4 Stück, JST 1,25)](https://amzn.eu/d/0cy9hIft) |
+| **JST-Stecker/Buchsen-Paare mit Kabel** passend zum Akkustecker | 1 Paar | zum Anlöten an B+/B− des Lademoduls; bei JST 1,25 2-polig passen dieselben Paare auch für die Lautsprecher an **SPEAK** | [Amazon (25 Paare, JST 1,25)](https://amzn.eu/d/0f1dXnU2) |
 | **Runder Wippschalter (KCD1-Bauform)** | 1 | Einbauloch Ø 19–20 mm mit Verdrehkerbe, mind. 2 A | [Amazon (6 Stück)](https://amzn.eu/d/01iGH0l2) |
 | **Litze** 0,25–0,5 mm² rot/schwarz, Schrumpfschlauch | etwas | für Schalter, Akku und Displays | |
 | **JST-1,25-mm-Kabel 4-polig** (für **P1**, liegt dem CYD meist bei) | 2 | Stromversorgung der Displays über **P1** (VIN/GND) | |
-| **JST-1,25-mm-Stecker 2-polig** *(nur falls Lautsprecher ohne)* | 2 | für die Buchse **SPEAK** | |
+| **JST-1,25-mm-Stecker 2-polig** *(nur falls Lautsprecher ohne)* | 2 | für die Buchse **SPEAK** | siehe JST-Paare oben |
 | **Schrauben, Muttern, Saugnäpfe, Magnete** | – | siehe [Tabelle oben](#schrauben-muttern--kleinteile) | |
 | **Gedruckte Teile** | 1 + 1 + 4 | Frontplatte, Wanne, 4 Stößel – siehe [Dateien](#dateien) | |
-| **Filament PETG** | ca. 200 g | | |
+| **Filament ABS** (alternativ ASA/PETG) | ca. 200 g | geschlossener Drucker empfohlen | |
 
 Die Links sind nur Beispiele für passende Teile (keine Werbung, keine Affiliate-Links); gleichwertige Teile anderer Händler funktionieren genauso.
 
