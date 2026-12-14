@@ -48,7 +48,7 @@ STL und 3MF enthalten dieselbe Geometrie in Millimetern; die Teile liegen bereit
 
 1. **Akku → Lademodul:** Das Akku-Kabel wird über eine **JST-Steckverbindung** mit den Anschlüssen **B+ / B−** des Lademoduls verbunden (passende JST-Buchse mit Kabel an B+/B− anlöten). Die Belegung von JST-Akkusteckern ist **nicht genormt** – Polarität vor dem Einstecken mit dem Multimeter prüfen!
 2. **Hauptschalter:** Zwei Kabel an die Fahnen des Wippschalters löten. Er sitzt in der **Plus-Leitung** zwischen Ausgang **OUT+** des Lademoduls und den Displays. Die Fahnen sitzen im eingebauten Zustand dicht über dem Boden – die Kabel seitlich anlöten.
-3. **Stromversorgung der Displays:** Vom Schalter bzw. **OUT−** je ein Kabelpaar zu beiden CYDs (5 V an **VIN**, Masse an **GND**, z. B. über das dem CYD beiliegende 4-polige Kabel für die Buchse **P1**).
+3. **Stromversorgung der Displays:** Vom Schalter bzw. **OUT−** je ein Kabelpaar zu beiden CYDs (5 V an **VIN**, Masse an **GND** der 4-poligen Buchse **P1**; das passende JST-1,25-Kabel liegt dem CYD meist bei).
 4. **Lautsprecher** *(nur falls nötig)*: Haben die Lautsprecher Dupont-Stecker, diese abschneiden und einen **JST-1,25-mm-2-Pin-Stecker** für die Buchse **SPEAK** anlöten. Lautsprecher mit fertigem JST-1,25-Stecker brauchen keine Lötstelle.
 
 > [!IMPORTANT]
@@ -65,20 +65,22 @@ STL und 3MF enthalten dieselbe Geometrie in Millimetern; die Teile liegen bereit
 
 ## Komplette Teileliste (BOM) für die mobile Box
 
-| Teil | Stück | Spezifikation / worauf achten? |
-|------|:-----:|--------------------------------|
-| **ESP32-Display „CYD“ ESP32-2432S028R** | 2 | 2,8″, resistiver Touch; Lochbild 78,5 × 42 mm (Display-Varianten siehe [Einkaufsliste im Haupt-README](../README.md#1-was-brauche-ich-einkaufsliste)) |
-| **Lautsprecher 8 Ω, 5 W** | 2 | Rechteckig ca. **70 × 31 × 17 mm**, Befestigungslöcher Ø 3,3 mm im Abstand **63,8 × 24,3 mm**; Anschluss JST 1,25 mm 2-polig (sonst umlöten) |
-| **USB-C-Lade-/Boostmodul für 1 Li-Ionen-Zelle** | 1 | z. B. PENGLIN-Modul: 1 A Laden über USB-C, Boost per Poti einstellbar (**auf 5,0 V**), max. ca. 5 W, Platine ca. **23,4 × 18,6 mm**. Ein Modul versorgt beide Displays. |
-| **Li-Ionen/LiPo-Akku 3,7 V, ca. 3000 mAh** | 1 | **Mit Schutzschaltung**, flach ca. 65 × 36 × 10 mm, JST-Stecker; Ladeschlussspannung 4,2 V |
-| **JST-Buchse mit Kabel** passend zum Akkustecker | 1 | zum Anlöten an B+/B− des Lademoduls |
-| **Runder Wippschalter (KCD1-Bauform)** | 1 | Einbauloch Ø 19–20 mm mit Verdrehkerbe, mind. 2 A |
-| **Litze** 0,25–0,5 mm² rot/schwarz, Schrumpfschlauch | etwas | für Schalter, Akku und Displays |
-| **JST-1,25-mm-Kabel 4-polig** (für **P1**, liegt dem CYD meist bei) | 2 | Stromversorgung der Displays |
-| **JST-1,25-mm-Stecker 2-polig** *(nur falls Lautsprecher ohne)* | 2 | für die Buchse **SPEAK** |
-| **Schrauben, Muttern, Saugnäpfe, Magnete** | – | siehe [Tabelle oben](#schrauben-muttern--kleinteile) |
-| **Gedruckte Teile** | 1 + 1 + 4 | Frontplatte, Wanne, 4 Stößel – siehe [Dateien](#dateien) |
-| **Filament PETG** | ca. 200 g | |
+| Teil | Stück | Spezifikation / worauf achten? | Beispiel |
+|------|:-----:|--------------------------------|----------|
+| **ESP32-Display „CYD“ ESP32-2432S028R** | 2 | 2,8″, resistiver Touch; Lochbild 78,5 × 42 mm (Display-Varianten siehe [Einkaufsliste im Haupt-README](../README.md#1-was-brauche-ich-einkaufsliste)) | [Amazon (2er-Pack)](https://amzn.eu/d/09gCZ0QK) |
+| **Mini-Lautsprecher 8 Ω, 3 W, mit Kabel** | 2 | Rechteckig ca. **70 × 31 × 17 mm**, Befestigungslöcher Ø 3,3 mm im Abstand **63,8 × 24,3 mm**; Anschluss JST 1,25 mm 2-polig (sonst umlöten) | [Amazon (6 Stück)](https://amzn.eu/d/03Ocl9Y6) |
+| **USB-C-Lade-/Boostmodul für 1 Li-Ionen-Zelle** | 1 | z. B. PENGLIN-Modul: 1 A Laden über USB-C, Boost per Poti einstellbar (**auf 5,0 V**), max. ca. 5 W, Platine ca. **23,4 × 18,6 mm**. Ein Modul versorgt beide Displays. | [Amazon (5 Stück)](https://amzn.eu/d/05ACn3D6) |
+| **Li-Ionen/LiPo-Akku 3,7 V, ca. 3000 mAh** | 1 | **Mit Schutzschaltung**, flach ca. 65 × 36 × 10 mm, JST-Stecker; Ladeschlussspannung 4,2 V | |
+| **JST-Buchse mit Kabel** passend zum Akkustecker | 1 | zum Anlöten an B+/B− des Lademoduls | |
+| **Runder Wippschalter (KCD1-Bauform)** | 1 | Einbauloch Ø 19–20 mm mit Verdrehkerbe, mind. 2 A | [Amazon (6 Stück)](https://amzn.eu/d/01iGH0l2) |
+| **Litze** 0,25–0,5 mm² rot/schwarz, Schrumpfschlauch | etwas | für Schalter, Akku und Displays | |
+| **JST-1,25-mm-Kabel 4-polig** (für **P1**, liegt dem CYD meist bei) | 2 | Stromversorgung der Displays über **P1** (VIN/GND) | |
+| **JST-1,25-mm-Stecker 2-polig** *(nur falls Lautsprecher ohne)* | 2 | für die Buchse **SPEAK** | |
+| **Schrauben, Muttern, Saugnäpfe, Magnete** | – | siehe [Tabelle oben](#schrauben-muttern--kleinteile) | |
+| **Gedruckte Teile** | 1 + 1 + 4 | Frontplatte, Wanne, 4 Stößel – siehe [Dateien](#dateien) | |
+| **Filament PETG** | ca. 200 g | | |
+
+Die Links sind nur Beispiele für passende Teile (keine Werbung, keine Affiliate-Links); gleichwertige Teile anderer Händler funktionieren genauso.
 
 **Werkzeug:** Lötkolben (auch zum Einsetzen der Einschmelzmuttern), Multimeter, Schraubendreher bzw. Innensechskant, Sekunden- oder 2K-Kleber für die Magnete, kleiner Schraubendreher fürs Poti.
 
