@@ -453,6 +453,21 @@ python3 -m http.server 8000 --directory dist/flasher   # im Browser: http://loca
 
 In GitHub Actions baut [`.github/workflows/ci.yml`](.github/workflows/ci.yml) bei jedem Push auf `main` automatisch den Simulator, alle 4 Firmware-Varianten sowie das Web-Flasher-Paket (Artefakt `fatbox-webflasher`), und veröffentlicht es bei aktiviertem GitHub Pages automatisch.
 
+### Web-Version fürs Tablet (Prototyp)
+
+Ohne CYDs üben: [`tools/web/`](tools/web) baut **dieselbe Firmware** von FAT und FBF mit [Emscripten](https://emscripten.org) als WebAssembly. Beide Displays laufen nebeneinander in einer Webseite (gedacht für ein Tablet im Querformat), die Funkverbindung verbindet die Seite direkt, der Ton kommt aus dem Tablet-Lautsprecher. Über **„Ausbilder ▸“** klappt die gewohnte Ausbilder-Oberfläche als Seitenleiste auf. Profile und Konfiguration bleiben im Browser gespeichert.
+
+![Web-Version: FAT und FBF auf einer Seite, Ausbilder-Leiste aufgeklappt](docs/img/web_tablet.png)
+
+```bash
+# Voraussetzung: Emscripten (emcc) im PATH, einmalig: pio pkg install -e fat
+tools/web/build.sh build/web
+python3 -m http.server 8000 --directory build/web    # im Browser: http://localhost:8000
+node tools/web/test.js build/web                     # Rauchtest mit Playwright
+```
+
+Die CI baut die Web-Version bei jedem Push und veröffentlicht sie auf `main` zusammen mit dem Web-Flasher unter `…/FATbox/app/`. Hinweise: Auf Tablets gibt es Ton erst nach dem Tippen auf „Übung starten“. Safari kann im Browser gespeicherte Daten nach längerer Nichtbenutzung löschen, eigene Objekte deshalb zusätzlich als JSON exportieren.
+
 ### Versionen & Releases
 
 Die Firmware-Version kommt aus dem **Git-Tag**: `tools/pio_version.py` setzt `FATBOX_VERSION` bei jedem PlatformIO-Build über [`tools/fatbox_version.py`](tools/fatbox_version.py).
@@ -483,6 +498,7 @@ src/fbf/main.cpp      FBF-Bedienfeld nach DIN 14661 + Blitzleuchte + Hausalarm-H
 examples/             Beispielobjekte als exportierbare .json-Dateien
 tools/sim/            PC-Simulator, Unit-/Integrationsprüfungen und Playwright-Vorschau
 tools/flasher/        Statische Web-Flasher-Oberfläche (ESP Web Tools) + Build-Skript
+tools/web/            Web-Version: Firmware als WebAssembly, FAT + FBF auf einer Seite (Tablet)
 tools/fatbox_version.py  Firmware-Version aus Git-Tag (+ tools/pio_version.py für PlatformIO)
 tools/release/        Release Notes aus dem README (für .github/workflows/release.yml)
 docs/img/             Alle aktuellen Hardware- und Smartphone-Screenshots

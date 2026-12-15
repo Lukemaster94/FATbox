@@ -65,6 +65,7 @@ class TFT_eSPI {
 
   bool savePPM(const char* path) const;
   uint16_t pixel(int x, int y) const { return fb[y * W + x]; }
+  const uint16_t* buffer() const { return fb; }  // Web-Version: Bild ins Canvas kopieren
 
  private:
   uint16_t fb[W * H] = {};

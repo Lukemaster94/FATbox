@@ -26,7 +26,37 @@ jobs:
           npx playwright install --with-deps chromium
           tools/sim/build.sh /tmp/img
 
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # Git-Tags für die Version
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/cache@v4
+        with:
+          path: .pio/libdeps/fat
+          key: sim-libs-${{ hashFiles('platformio.ini') }}
+      - uses: mymindstorm/setup-emsdk@v14
+        with: { version: 7.0.5 }
+      - name: Web-Version bauen (Firmware als WebAssembly)
+        run: |
+          pip install platformio
+          tools/web/build.sh dist/web
+      - name: Rauchtest im Browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tools/web/test.js dist/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fatbox-web
+          path: dist/web
+
   firmware:
+    needs: web
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -58,6 +88,12 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "GitHub Pages HTTP $code (nicht aktiviert oder privates Repo ohne Pro)"
           fi
+      - name: Web-Version unter /app/ dazulegen
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/download-artifact@v4
+        with:
+          name: fatbox-web
+          path: dist/flasher/app
       - name: Web-Flasher als Workflow-Artefakt hochladen
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4

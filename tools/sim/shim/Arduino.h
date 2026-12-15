@@ -33,15 +33,24 @@ extern uint32_t g_simMs;
 inline uint32_t millis() { return g_simMs; }
 inline void delay(uint32_t ms) { g_simMs += ms; }
 
-// ---- GPIO / LEDC (ohne Wirkung) ----
+// ---- GPIO / LEDC ----
+// LEDC-Kanal 0 (Ton) und 4 (Hintergrundbeleuchtung) werden mitgeschrieben,
+// damit die Web-Version (tools/web) Ton und Helligkeit wiedergeben kann.
+extern uint32_t g_simTonHz, g_simTonDuty, g_simHelligkeit;
 inline void pinMode(int, int) {}
 inline void digitalWrite(int, int) {}
 inline int digitalRead(int) { return HIGH; }
 inline double ledcSetup(uint8_t, double f, uint8_t) { return f; }
 inline void ledcAttachPin(uint8_t, uint8_t) {}
-inline void ledcWrite(uint8_t, uint32_t) {}
+inline void ledcWrite(uint8_t ch, uint32_t d) {
+  if (ch == 0) g_simTonDuty = d;
+  else if (ch == 4) g_simHelligkeit = d;
+}
 inline double ledcWriteTone(uint8_t, double f) { return f; }
-inline uint32_t ledcChangeFrequency(uint8_t, uint32_t f, uint8_t) { return f; }
+inline uint32_t ledcChangeFrequency(uint8_t ch, uint32_t f, uint8_t) {
+  if (ch == 0) g_simTonHz = f;
+  return f;
+}
 inline void dacDisable(uint8_t) {}
 uint32_t esp_random();
 

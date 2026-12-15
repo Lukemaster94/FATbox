@@ -15,6 +15,7 @@
 // ---- globale Attrappen ----
 uint32_t g_simMs = 0;
 uint8_t g_simKanal = 6;
+uint32_t g_simTonHz = 0, g_simTonDuty = 0, g_simHelligkeit = 255;
 SimSerial Serial;
 SimEsp ESP;
 SimWiFi WiFi;
