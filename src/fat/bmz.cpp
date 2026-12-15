@@ -617,8 +617,10 @@ void Bmz::profilesJson(JsonDocument& doc) const {
   JsonArray pa = doc["profile"].to<JsonArray>();
   for (JsonObject src : pdoc.as<JsonArray>()) {
     JsonObject o = pa.add<JsonObject>();
-    o["id"] = src["id"] | "";
-    o["name"] = src["name"] | "";
+    // Als String kopieren: ein const char* würde ArduinoJson 7.2 nur verlinken und auf
+    // pdoc zeigen, das beim Verlassen der Funktion freigegeben wird.
+    o["id"] = String(src["id"] | "");
+    o["name"] = String(src["name"] | "");
   }
 }
 
